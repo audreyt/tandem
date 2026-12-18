@@ -1,0 +1,18 @@
+{
+  "name": "tandem",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun test && lua test/lua/run.lua"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

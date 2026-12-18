@@ -1,0 +1,5 @@
+node_modules/
+spikes/tmp/
+*.wav
+captures/
+.DS_Store
