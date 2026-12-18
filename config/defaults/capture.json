@@ -1,0 +1,14 @@
+{
+  "hidden_fresh": true,
+  "freshness_ms_p95": 18,
+  "needs_render_unfocused": false,
+  "no_screen_share_blocks_toplevel_capture": true,
+  "settle_ms_after_open": 800,
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-18"
+  }
+}
