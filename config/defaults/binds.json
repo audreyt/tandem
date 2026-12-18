@@ -1,0 +1,37 @@
+{
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-18"
+  },
+  "talk": {
+    "chord": "F8",
+    "mode": "hold"
+  },
+  "stop": {
+    "chord": "SUPER + CTRL + Escape",
+    "mode": "press"
+  },
+  "resume": {
+    "chord": "SUPER + CTRL + ALT + Escape",
+    "mode": "press"
+  },
+  "approve": {
+    "chord": "SUPER + CTRL + Y",
+    "mode": "press"
+  },
+  "deny": {
+    "chord": "SUPER + CTRL + ALT + BackSpace",
+    "mode": "press"
+  },
+  "give": {
+    "chord": "SUPER + CTRL + grave",
+    "mode": "press"
+  },
+  "take": {
+    "chord": "SUPER + CTRL + SHIFT + grave",
+    "mode": "press"
+  }
+}
