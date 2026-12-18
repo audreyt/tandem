@@ -1,0 +1,3 @@
+{"v":1,"t_wall":"2026-12-18T00:00:00.000Z","t_mono_ns":"1000000000","pid":4242,"kind":"action.dispatching","ctl_epoch":0,"task_id":"task-fixture","action_id":"act-fixture-1","tool":"key","timing":{"t_intent":"400000000","t_understood":"600000000","t_dispatch_call":"1000000000"}}
+{"v":1,"t_wall":"2026-12-18T00:00:00.050Z","t_mono_ns":"1050000000","pid":4242,"kind":"action.applied","ctl_epoch":0,"task_id":"task-fixture","action_id":"act-fixture-1","tool":"key","outcome":"applied","timing":{"t_effect_observed":"1050000000"}}
+{"v":1,"t_wall":"2026-12-18T00:00:00.000Z","kind":"act
