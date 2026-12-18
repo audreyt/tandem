@@ -1,0 +1,4 @@
+#!/bin/sh
+# Command double; behaviour and contract are in test/shims/README.md.
+export TANDEM_SHIM_NAME="${0##*/}"
+exec bun "${0%/*}/../shim.ts" "$@"

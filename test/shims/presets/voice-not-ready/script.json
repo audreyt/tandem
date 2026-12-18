@@ -1,0 +1,6 @@
+[
+  { "match": ["omarchy-voice", "doctor", "--json"], "stdout": "{\"runtime_dir\":\"/run/user/1000/omarchy-voice\",\"voice_model\":null,\"audio\":{\"pw_record\":true,\"pw_play\":true,\"pactl\":true,\"webrtc_aec\":true},\"brain\":{\"local_model_active\":null,\"default_agent\":\"dummy-agent\"},\"speech_ready\":false,\"brain_ready\":true,\"ready\":false}\n", "exit": 1 },
+  { "match": ["omarchy", "voice", "doctor", "--json"], "stdout": "{\"runtime_dir\":\"/run/user/1000/omarchy-voice\",\"voice_model\":null,\"audio\":{\"pw_record\":true,\"pw_play\":true,\"pactl\":true,\"webrtc_aec\":true},\"brain\":{\"local_model_active\":null,\"default_agent\":\"dummy-agent\"},\"speech_ready\":false,\"brain_ready\":true,\"ready\":false}\n", "exit": 1 },
+  { "match": ["omarchy-voice", "say"], "stderr": "omarchy-voice: voice is not ready\n", "exit": 1 },
+  { "match": ["omarchy", "voice", "say"], "stderr": "omarchy-voice: voice is not ready\n", "exit": 1 }
+]

@@ -1,0 +1,5 @@
+[
+  { "match": ["superwhisper"], "stderr": "superwhisper: command not found\n", "exit": 127 },
+  { "match": ["voxtype"], "stderr": "voxtype: command not found\n", "exit": 127 },
+  { "match": ["pw-record"], "stdout": "recording\n", "until_signal": true, "exit": 0 }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "id": 0,
+    "name": "eDP-1",
+    "width": 2880,
+    "height": 1864,
+    "x": 0,
+    "y": 0,
+    "scale": 1.6,
+    "transform": 0,
+    "focused": true,
+    "dpmsStatus": false,
+    "reserved": [0, 35, 0, 0],
+    "activeWorkspace": { "id": 1, "name": "1" },
+    "specialWorkspace": { "id": 0, "name": "" }
+  }
+]

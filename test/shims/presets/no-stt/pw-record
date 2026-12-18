@@ -1,0 +1,6 @@
+#!/bin/sh
+# Preset command double; see test/shims/README.md. The preset's own
+# script.json answers unless the test supplies another script.
+export TANDEM_SHIM_NAME="${0##*/}"
+export TANDEM_SHIM_SCRIPT="${TANDEM_SHIM_SCRIPT:-${0%/*}/script.json}"
+exec bun "${0%/*}/../../shim.ts" "$@"

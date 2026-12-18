@@ -1,0 +1,6 @@
+[
+  { "match": ["omarchy-voice", "doctor", "--json"], "stdout": "{\"runtime_dir\":\"/run/user/1000/omarchy-voice\",\"voice_model\":{\"recipe\":\"dummy-voice\",\"endpoint\":\"http://127.0.0.1:1234\",\"unit\":\"active\",\"remote\":false,\"host\":null},\"audio\":{\"pw_record\":true,\"pw_play\":true,\"pactl\":true,\"webrtc_aec\":true},\"brain\":{\"local_model_active\":\"dummy-local-model\",\"default_agent\":null},\"speech_ready\":true,\"brain_ready\":true,\"ready\":true}\n" },
+  { "match": ["omarchy", "voice", "doctor", "--json"], "stdout": "{\"runtime_dir\":\"/run/user/1000/omarchy-voice\",\"voice_model\":{\"recipe\":\"dummy-voice\",\"endpoint\":\"http://127.0.0.1:1234\",\"unit\":\"active\",\"remote\":false,\"host\":null},\"audio\":{\"pw_record\":true,\"pw_play\":true,\"pactl\":true,\"webrtc_aec\":true},\"brain\":{\"local_model_active\":\"dummy-local-model\",\"default_agent\":null},\"speech_ready\":true,\"brain_ready\":true,\"ready\":true}\n" },
+  { "match": ["omarchy-voice", "say"] },
+  { "match": ["omarchy", "voice", "say"] }
+]

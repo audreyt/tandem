@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>tandem-fixture</title>
+    <style>
+      body {
+        font: 16px sans-serif;
+        margin: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+      }
+    </style>
+  </head>
+  <body>
+    <input id="entry" type="text" autofocus />
+    <button id="toggle" type="button">Toggle</button>
+    <span id="state">off</span>
+    <script>
+      // The title is the fixture's only output: a test reads the window title
+      // to learn how many key presses and clicks the page received.
+      const id = new URLSearchParams(location.search).get("id") ?? "unnamed";
+      const state = document.getElementById("state");
+      let keys = 0;
+      let clicks = 0;
+      const retitle = () => {
+        document.title = `tandem-fixture-${id} k=${keys} c=${clicks}`;
+      };
+      document.addEventListener("keydown", () => {
+        keys += 1;
+        retitle();
+      });
+      document.addEventListener("click", () => {
+        clicks += 1;
+        retitle();
+      });
+      document.getElementById("toggle").addEventListener("click", () => {
+        state.textContent = state.textContent === "off" ? "on" : "off";
+      });
+      retitle();
+    </script>
+  </body>
+</html>

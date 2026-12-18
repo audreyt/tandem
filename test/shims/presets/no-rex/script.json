@@ -1,0 +1,1 @@
+[{ "match": ["rex"], "stderr": "rex: command not found\n", "exit": 127 }]
