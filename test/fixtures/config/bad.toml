@@ -1,0 +1,4 @@
+[decider]
+timeout_ms = 800
+this line is not valid toml
+model = "Cloudflare/clef-2"
