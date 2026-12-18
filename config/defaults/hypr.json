@@ -1,0 +1,34 @@
+{
+  "event_grammar": {
+    "open": "^openwindow>>(?<address>[0-9a-f]+),(?<workspace_address>[^,]*),(?<class>[^,]*),(?<title>.*)$",
+    "close": "^closewindow>>(?<address>[0-9a-f]+)$",
+    "title": "^windowtitlev2>>(?<address>[0-9a-f]+),(?<title>.*)$",
+    "move": "^movewindowv2>>(?<address>[0-9a-f]+),(?<workspace_address>[^,]*),(?<workspace>.*)$",
+    "active": "^activewindowv2>>(?<address>[0-9a-f]*)$",
+    "layer_open": "^openlayer>>(?<namespace>.*)$"
+  },
+  "expr_dispatch": true,
+  "result_channel": "file",
+  "errors_reported": true,
+  "call_form": "(function() o.<name>(<args>) return hl.dsp.exec_cmd(\"true\") end)()",
+  "tag": {
+    "dynamic_suffix": "",
+    "event": null
+  },
+  "key_event": {
+    "fires_for_synthetic": false,
+    "fires_for_real": "unobserved",
+    "fields": []
+  },
+  "lua": {
+    "os_rename": true,
+    "io_open": true
+  },
+  "measured_on": {
+    "date": "2026-12-18",
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1"
+  }
+}

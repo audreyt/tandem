@@ -1,0 +1,15 @@
+windowtitle>>aaabb0bf1340
+windowtitlev2>>aaabb0bf1340,tandem-fixture-fx1
+urgent>>aaabb0bf1340
+openwindow>>aaabb0bf1340,special:tandem-spike,org.tandem.fixture,tandem-fixture-fx1
+windowtitle>>aaabb07a52f0
+windowtitlev2>>aaabb07a52f0,tandem-fixture-fx2
+urgent>>aaabb07a52f0
+openwindow>>aaabb07a52f0,special:tandem-spike,org.tandem.fixture,tandem-fixture-fx2
+windowtitle>>aaabb0bf1340
+windowtitlev2>>aaabb0bf1340,tandem-fixture-fx1-retitled
+movewindow>>aaabb0bf1340,special:tandem-spike2
+movewindowv2>>aaabb0bf1340,special:tandem-spike2,special:tandem-spike2
+changefloatingmode>>aaabb0bf1340,0
+closewindow>>aaabb0bf1340
+closewindow>>aaabb07a52f0
