@@ -1,0 +1,31 @@
+{
+  "backend": "wayland",
+  "needs_render_unfocused": true,
+  "host_window_class": "wlroots",
+  "output": "WL-1",
+  "width": 1280,
+  "height": 800,
+  "pointer_seat": "tandem",
+  "keyboard_seat": "tandem",
+  "keyboard_focus_method": "cursor",
+  "helper_keyboard": true,
+  "seat_order": [
+    "owner",
+    "tandem"
+  ],
+  "config_sha256": "c336d79fc953ec45c5cadf83f864e35c8a8cfb2a2b777b76eb048f2a81caffcc",
+  "owner_input": "separate",
+  "owner_seat": "owner",
+  "host_input_identifiers": [
+    "0:0:wayland-pointer-Hyprland",
+    "0:0:wayland-keyboard-Hyprland"
+  ],
+  "idle_rss_kb": 121104,
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-18"
+  }
+}
