@@ -1,0 +1,38 @@
+{
+  "toolkits": {
+    "^org\\.tandem\\.fixture$": {
+      "shortcut": true,
+      "text": true,
+      "trials": 30,
+      "passed": 30
+    },
+    "^org\\.qt-project\\.qml$": {
+      "shortcut": false,
+      "text": false,
+      "trials": 30,
+      "passed": 0
+    },
+    "^chrome-.+$": {
+      "shortcut": true,
+      "text": true,
+      "trials": 30,
+      "passed": 30
+    },
+    "^foot$": {
+      "shortcut": true,
+      "text": true,
+      "trials": 30,
+      "passed": 30
+    }
+  },
+  "focus_swap_visible": true,
+  "stray_key_to_focused": false,
+  "pointer_moved": false,
+  "measured_on": {
+    "date": "2026-12-18",
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1"
+  }
+}
