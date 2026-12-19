@@ -1,6 +1,8 @@
 // allow: SIZE_OK — the plan names this one file for instance resolution, requests and the event stream
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import type { Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXIT } from "../src/core/exit.ts";
@@ -18,12 +20,14 @@ const grammar = loadHyprDecision().event_grammar;
 
 let fake: FakeHypr;
 const scratch: string[] = [];
+const servers: Server[] = [];
 
 beforeEach(async () => {
   fake = await FakeHypr.start();
 });
 
 afterEach(async () => {
+  await Promise.all(servers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))));
   await fake.stop();
   for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
@@ -36,6 +40,27 @@ function thrown(fn: () => unknown): HyprError {
     throw e;
   }
   throw new Error("expected a HyprError");
+}
+
+/** The directory of a running compositor: its request socket accepts connections. */
+async function liveInstance(runtimeDir: string, name: string): Promise<void> {
+  const dir = join(runtimeDir, "hypr", name);
+  mkdirSync(dir, { recursive: true });
+  const server = createServer();
+  servers.push(server);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(join(dir, ".socket.sock"), resolve);
+  });
+}
+
+/** What an exited compositor leaves behind: the event socket's file and the log, no request socket. */
+function staleInstance(runtimeDir: string, name: string): string {
+  const dir = join(runtimeDir, "hypr", name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, ".socket2.sock"), "");
+  writeFileSync(join(dir, "hyprland.log"), "");
+  return dir;
 }
 
 const isOpenOf = (address: string) => (event: HyprEvent): boolean => event.kind === "open" && event.address === address;
@@ -55,13 +80,33 @@ describe("instance resolution", () => {
     });
   });
 
-  test("several directories without the variable is an error that names them", () => {
-    mkdirSync(join(fake.runtimeDir, "hypr", "other1"));
+  test("several running instances without the variable is an error that names them", async () => {
+    await liveInstance(fake.runtimeDir, "other1");
+    staleInstance(fake.runtimeDir, "stale1");
     const error = thrown(() => resolveInstance({ XDG_RUNTIME_DIR: fake.runtimeDir }));
     expect(error.code).toBe("ambiguous_instance");
     expect(error.exitCode).toBe(EXIT.USAGE);
     expect(error.message).toContain("other1");
     expect(error.message).toContain(fake.instance);
+    expect(error.message).not.toContain("stale1");
+  });
+
+  test("directories an exited compositor left behind are not instances", () => {
+    for (const name of ["stale1", "stale2", "stale3"]) staleInstance(fake.runtimeDir, name);
+    writeFileSync(join(staleInstance(fake.runtimeDir, "stale4"), ".socket.sock"), "not a socket");
+    expect(resolveInstance({ XDG_RUNTIME_DIR: fake.runtimeDir })).toEqual({
+      signature: fake.instance,
+      dir: join(fake.runtimeDir, "hypr", fake.instance),
+    });
+  });
+
+  test("only left-over directories is no instance", () => {
+    const runtime = mkdtempSync(join(tmpdir(), "tandem-hypr-stale-"));
+    scratch.push(runtime);
+    staleInstance(runtime, "stale1");
+    writeFileSync(join(staleInstance(runtime, "stale2"), ".socket.sock"), "not a socket");
+    const none = thrown(() => resolveInstance({ XDG_RUNTIME_DIR: runtime }));
+    expect([none.code, none.exitCode]).toEqual(["no_instance", EXIT.UNSUPPORTED]);
   });
 
   test("several directories with the variable resolve to the named one", () => {

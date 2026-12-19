@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { connect } from "node:net";
 import type { Socket } from "node:net";
 import { join } from "node:path";
@@ -66,8 +66,10 @@ export interface IpcOptions {
 const SIGNATURE = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 /** The compositor instance to talk to: $HYPRLAND_INSTANCE_SIGNATURE, or the
- * only directory under <XDG_RUNTIME_DIR>/hypr. Several directories without
- * the variable is an error; none is picked. */
+ * only directory under <XDG_RUNTIME_DIR>/hypr that holds a request socket.
+ * A directory without one is left over from a compositor that has exited
+ * and is not an instance. Several instances without the variable is an
+ * error; none is picked. */
 export function resolveInstance(env: Readonly<Record<string, string | undefined>> = process.env): HyprInstance {
   const runtime = env["XDG_RUNTIME_DIR"];
   if (runtime === undefined || runtime === "") {
@@ -94,15 +96,21 @@ export function resolveInstance(env: Readonly<Record<string, string | undefined>
 }
 
 function instanceDirs(root: string): string[] {
+  let entries;
   try {
-    return readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
+    entries = readdirSync(root, { withFileTypes: true });
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw e;
   }
+  return entries
+    .filter((entry) => entry.isDirectory() && isSocket(join(root, entry.name, ".socket.sock")))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function isSocket(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isSocket() ?? false;
 }
 
 function connectTo(path: string): Promise<Socket> {
