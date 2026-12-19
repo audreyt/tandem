@@ -1,0 +1,5 @@
+# One phrase that only creates a file, for the check that an instant command
+# really starts. The scenario removes the file afterwards.
+[[phrase]]
+say = ["測試口令"]
+run = ["touch", "/tmp/tandem-door-phrase.touched"]
