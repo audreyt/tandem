@@ -55,7 +55,7 @@ export async function discoverCommands(): Promise<readonly Command[]> {
 
 // Commands the Hyprland module runs and nobody lists. Each is named here,
 // so no other file starting with `_` is ever imported.
-const INTERNAL_COMMANDS: readonly string[] = ["_note"];
+const INTERNAL_COMMANDS: readonly string[] = ["_note", "_probe"];
 
 async function internalCommand(name: string): Promise<Command | undefined> {
   if (!INTERNAL_COMMANDS.includes(name)) return undefined;

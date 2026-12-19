@@ -153,7 +153,7 @@ async function request(command: string, options: IpcOptions): Promise<string> {
   });
 }
 
-export const JSON_QUERIES = ["clients", "activewindow", "monitors", "layers", "binds", "configerrors"] as const;
+export const JSON_QUERIES = ["clients", "activewindow", "monitors", "layers", "binds", "configerrors", "version"] as const;
 export type JsonQuery = (typeof JSON_QUERIES)[number];
 
 /** One read-only query, answered as parsed JSON. */
