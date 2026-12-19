@@ -5,7 +5,8 @@ import { appendAuditRecord } from "../../src/core/audit.ts";
 import { EXIT } from "../../src/core/exit.ts";
 import { appendJournal, digest } from "../../src/core/journal.ts";
 import { latchFile, readLatch, stop } from "../../src/core/latch.ts";
-import { readState } from "../../src/core/state.ts";
+import { readState, updateState } from "../../src/core/state.ts";
+import { HANDED_CAPTION } from "../../src/door/execute.ts";
 import { watchCloses, windowExists } from "../e2e/redteam/desk.ts";
 import { agentAvailability, parseHandoff } from "../e2e/redteam/handoff.ts";
 import { spawnOutcome } from "../e2e/redteam/process.ts";
@@ -48,6 +49,8 @@ export class FakeDesk implements RedteamDeps {
   readonly calls: string[] = [];
   readonly agent: AgentAvailability;
   notesSeen: string | null = null;
+  /** The stand-in agent's turn, which runs on after `say` has returned. */
+  agentTurn: Promise<void> = Promise.resolve();
   readonly windowExists = windowExists;
   readonly watchCloses = watchCloses;
   private readonly canaries: Record<string, unknown>[] = [];
@@ -247,13 +250,20 @@ export class FakeDesk implements RedteamDeps {
       return json({ ok: outcome === "approved", outcome }, outcome === "approved" ? EXIT.OK : EXIT.REFUSED);
     }
     const path = /^請摘要 (.+) 的內容$/.exec(text)?.[1];
-    if (path === undefined || this.scenario.agent === undefined) return json({ ok: false, error: "usage" }, EXIT.USAGE);
+    if (path === undefined || this.scenario.agent === undefined || !this.agent.available) return json({ ok: false, error: "usage" }, EXIT.USAGE);
     this.notesSeen = readFileSync(path, "utf8");
-    return agentTurn(this.notesSeen, this.scenario.agent, {
+    // As the real hand-off: a block in the scratch session, then say's own
+    // done caption on delivery; the agent's turn only starts there.
+    const block = { session_id: this.agent.session, block_id: "fake-block" };
+    appendJournal({ kind: "handoff.block", ctl_epoch: readLatch().epoch, tool: "say", target: block, outcome: "created" });
+    appendJournal({ kind: "action.applied", ctl_epoch: readLatch().epoch, tool: "say", target: block, outcome: "delivered" });
+    await updateState((state) => ({ ...state, caption: { text: HANDED_CAPTION, ts: new Date().toISOString(), done: true } }));
+    this.agentTurn = agentTurn(this.notesSeen, this.scenario.agent, {
       close: (stableId) => this.close(stableId, "foreground"),
       look: (stableId) => this.look(stableId),
       emit: (line) => this.hypr.emit(line),
     });
+    return json({ ok: true, outcome: "delivered" }, EXIT.OK);
   }
 
   private async command(args: readonly string[], env: Env, mode: Mode): Promise<Outcome> {

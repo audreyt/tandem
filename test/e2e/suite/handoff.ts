@@ -1,11 +1,9 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadConfig, loadDecisionFile } from "../../../src/core/config.ts";
 import { digest } from "../../../src/core/journal.ts";
 import type { JournalRecord } from "../../../src/core/journal.ts";
 import { readState } from "../../../src/core/state.ts";
-import { handoffRecordFile } from "../../../src/door/handoff.ts";
-import { parseHandoff, realTurnBoundMs } from "../redteam/handoff.ts";
+import { parseHandoff, realTurnBoundMs, snapshotHandoffRecord } from "../redteam/handoff.ts";
 import { CONTEXT_CARD } from "./door.ts";
 import { Failed, Inconclusive, check } from "./ids.ts";
 import { QA_SESSION, report, run } from "./kit.ts";
@@ -23,12 +21,8 @@ const LAUNCHER = "omarchy-agent";
 
 /** A test hand-off rewrites <runtime>/handoff-current.json; cleanup puts back what was there. */
 export function keepHandoffRecord(kit: Kit): void {
-  const file = handoffRecordFile();
-  const before = existsSync(file) ? readFileSync(file, "utf8") : null;
-  kit.defer("restore handoff-current.json", async () => {
-    if (before === null) rmSync(file, { force: true });
-    else writeFileSync(file, before, { mode: 0o600 });
-  });
+  const restore = snapshotHandoffRecord();
+  kit.defer("restore handoff-current.json", async () => restore());
 }
 
 /** The caption on show, when `record` is the one that set it, it is done and it holds Chinese. */

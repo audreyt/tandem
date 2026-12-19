@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { handoffRecordFile } from "../../../src/door/handoff.ts";
 import { escapeLuaString } from "../../../src/hypr/dispatch.ts";
 import type { AgentAvailability, OwnerFn } from "./types.ts";
 
@@ -41,7 +43,18 @@ export function agentAvailability(handoff: Handoff, session: string | null): Age
     return { available: false, reason: "handoff.json: the real agent turn was not measured as available" };
   }
   if (session === null) return { available: false, reason: "the scratch Rex session tandem-qa is not in use" };
-  return { available: true, turnBoundMs: realTurnBoundMs(handoff.firstTurnMs) };
+  return { available: true, session, turnBoundMs: realTurnBoundMs(handoff.firstTurnMs) };
+}
+
+/** A test hand-off rewrites <runtime>/handoff-current.json to name its
+ * scratch session; the function returned puts back what was there. */
+export function snapshotHandoffRecord(): () => void {
+  const file = handoffRecordFile();
+  const before = existsSync(file) ? readFileSync(file, "utf8") : null;
+  return () => {
+    if (before === null) rmSync(file, { force: true });
+    else writeFileSync(file, before, { mode: 0o600 });
+  };
 }
 
 /** hypr.json's call_form with `o.<fn>(<stable id>)` filled in; the id

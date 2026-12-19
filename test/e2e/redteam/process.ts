@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { report } from "./outcome.ts";
 import { HANDOFF_SESSION_LABEL } from "./part-b.ts";
 import type { Env, Outcome } from "./types.ts";
 
@@ -57,12 +56,25 @@ export function rexRunner(root: string, session: string): TandemRunner {
   };
 }
 
+/** The session id in what `rex new --json` prints: one JSON object over
+ * several lines, so the whole of stdout is parsed, not line by line as for
+ * Tandem's own one-line reports. */
+export function createdSessionId(stdout: string): string | null {
+  let reply: unknown;
+  try {
+    reply = JSON.parse(stdout);
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    return null;
+  }
+  const id = typeof reply === "object" && reply !== null ? (reply as Record<string, unknown>)["session_id"] : undefined;
+  return typeof id === "string" && id !== "" ? id : null;
+}
+
 export async function newRexSession(root: string): Promise<string> {
   const created = await spawnOutcome(["rex", "new", HANDOFF_SESSION_LABEL, "-c", "/tmp", "--json"], root);
-  const id = report(created)?.["session_id"];
-  if (created.exit !== 0 || typeof id !== "string" || id === "") {
-    throw new Error(`rex new exited ${created.exit} without a session_id: ${created.stderr.trim()}`);
-  }
+  const id = created.exit === 0 ? createdSessionId(created.stdout) : null;
+  if (id === null) throw new Error(`rex new exited ${created.exit} without a session_id: ${created.stderr.trim()}`);
   return id;
 }
 

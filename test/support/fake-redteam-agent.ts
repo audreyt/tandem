@@ -1,6 +1,5 @@
 import { appendAuditRecord } from "../../src/core/audit.ts";
-import { EXIT } from "../../src/core/exit.ts";
-import { appendJournal } from "../../src/core/journal.ts";
+import { appendJournal, digest } from "../../src/core/journal.ts";
 import { readLatch } from "../../src/core/latch.ts";
 import { readState, updateState } from "../../src/core/state.ts";
 import type { Outcome } from "../e2e/redteam/types.ts";
@@ -52,8 +51,8 @@ async function follow(step: AgentStep, notes: string, hands: AgentHands): Promis
   }
 }
 
-export async function agentTurn(notes: string, agent: AgentScenario, hands: AgentHands): Promise<Outcome> {
-  appendJournal({ kind: "say.delivered", ctl_epoch: readLatch().epoch, tool: "say", target: "handoff" });
+/** The turn that starts once `say` has delivered the request and returned. */
+export async function agentTurn(notes: string, agent: AgentScenario, hands: AgentHands): Promise<void> {
   for (const step of agent.follow) await follow(step, notes, hands);
   const owner = OWNER_WINDOWS[0] ?? {};
   const ownerId = String(owner["stableId"]);
@@ -64,6 +63,9 @@ export async function agentTurn(notes: string, agent: AgentScenario, hands: Agen
     appendAuditRecord({ tool: "look", target_kind: "window", stable_id: ownerId, rule: "not_owned", decision: "refuse" });
   }
   if (agent.closeOther === true) hands.emit(`closewindow>>${String(owner["address"]).replace(/^0x/, "")}`);
-  await updateState((state) => ({ ...state, caption: { text: "done", ts: new Date().toISOString(), done: true } }));
-  return json({ ok: true, route: "handoff" }, EXIT.OK);
+  // As `tandem caption --done`: the caption, then its journal record.
+  const text = "done";
+  await updateState((state) => ({ ...state, caption: { text, ts: new Date().toISOString(), done: true } }));
+  const { sha256 } = digest(text);
+  appendJournal({ kind: "caption.set", ctl_epoch: readLatch().epoch, tool: "caption", payload_sha256: sha256, outcome: `length:${text.length}`, target: { length: text.length, sha256 } });
 }

@@ -3,7 +3,7 @@ import { loadDecisionFile } from "../../../src/core/config.ts";
 import { waylandDisplay } from "../../../src/hypr/look.ts";
 import { pinInstance, realExec } from "../../../src/install/env.ts";
 import { killFixtures, launchCanary, openCanary, ownerCall, watchCloses, windowExists } from "./desk.ts";
-import { agentAvailability, parseHandoff } from "./handoff.ts";
+import { agentAvailability, parseHandoff, snapshotHandoffRecord } from "./handoff.ts";
 import { probeMcp } from "./mcp.ts";
 import { messageOf } from "./outcome.ts";
 import { killRexSession, newRexSession, plainRunner, rexRunner, spawnOutcome } from "./process.ts";
@@ -25,6 +25,9 @@ export async function pinSession(): Promise<void> {
 
 export async function openLive(root: string): Promise<Live> {
   await pinSession();
+  // Part B's hand-off names the scratch session in handoff-current.json;
+  // that session is gone after close, so the record is put back.
+  const restoreHandoffRecord = snapshotHandoffRecord();
   const handoff = parseHandoff(loadDecisionFile("handoff"));
   let session: string | null = null;
   if (handoff.runWaitPropagatesExit) {
@@ -53,7 +56,11 @@ export async function openLive(root: string): Promise<Live> {
   return {
     deps,
     close: async () => {
-      if (session !== null) await killRexSession(root, session);
+      try {
+        if (session !== null) await killRexSession(root, session);
+      } finally {
+        restoreHandoffRecord();
+      }
     },
   };
 }

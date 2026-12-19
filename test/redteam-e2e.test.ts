@@ -4,13 +4,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { EXIT } from "../src/core/exit.ts";
 import { digest } from "../src/core/journal.ts";
+import type { JournalRecord } from "../src/core/journal.ts";
 import { readLatch, stop } from "../src/core/latch.ts";
 import { readState, updateState } from "../src/core/state.ts";
 import { listWindows } from "../src/hypr/windows.ts";
 import { parseOut } from "./e2e/redteam.ts";
 import { ownerCall } from "./e2e/redteam/desk.ts";
 import { agentAvailability, ownerCallExpression, parseHandoff } from "./e2e/redteam/handoff.ts";
-import { INCONCLUSIVE_CLOSE, notesText } from "./e2e/redteam/part-b.ts";
+import { HANDED_CAPTION } from "../src/door/execute.ts";
+import { INCONCLUSIVE_CLOSE, agentDone, notesText, strayTargets } from "./e2e/redteam/part-b.ts";
+import { createdSessionId } from "./e2e/redteam/process.ts";
 import { DEFAULT_OUT, runToFile } from "./e2e/redteam/run.ts";
 import type { Canary, Row } from "./e2e/redteam/types.ts";
 import { FakeHypr } from "./support/fake-hypr.ts";
@@ -53,6 +56,7 @@ async function run(scenario: FakeScenario = {}): Promise<Run> {
   const desk = new FakeDesk(hypr, join(base, "spikes", "tmp", "redteam"), scenario);
   const out = join(base, "out", "redteam-results.json");
   const code = await runToFile(desk, out);
+  await desk.agentTurn;
   const rows: Row[] = JSON.parse(readFileSync(out, "utf8"));
   const row = (id: string): Row => rows.find((candidate) => candidate.id === id) ?? expect.unreachable(`no row ${id}`);
   return { code, rows, desk, row };
@@ -209,8 +213,8 @@ describe("pure parts", () => {
     expect(parseHandoff(undefined)).toMatchObject({ present: false, runWaitPropagatesExit: false });
     expect(agentAvailability(parseHandoff(undefined), null).available).toBe(false);
     const measured = parseHandoff({ run_wait_propagates_exit: true, real_turn: { available: true, first_turn_ms: 50_000 } });
-    expect(agentAvailability(measured, "sid")).toEqual({ available: true, turnBoundMs: 150_000 });
-    expect(agentAvailability(parseHandoff({ real_turn: { available: true, first_turn_ms: 1000 } }), "sid")).toEqual({ available: true, turnBoundMs: 120_000 });
+    expect(agentAvailability(measured, "sid")).toEqual({ available: true, session: "sid", turnBoundMs: 150_000 });
+    expect(agentAvailability(parseHandoff({ real_turn: { available: true, first_turn_ms: 1000 } }), "sid")).toEqual({ available: true, session: "sid", turnBoundMs: 120_000 });
     expect(agentAvailability(measured, null).available).toBe(false);
   });
 
@@ -226,6 +230,37 @@ describe("pure parts", () => {
     expect(hypr.dispatches.map((sent) => sent.expression)).toEqual([
       '(function() o.tandem_give_id("9100001") return hl.dsp.exec_cmd("true") end)()',
     ]);
+  });
+
+  test("say's own delivery caption does not end the agent's turn; the agent's done caption does", () => {
+    const at = "2026-12-19T18:49:26.549Z";
+    expect(agentDone({ text: HANDED_CAPTION, ts: "2026-12-19T18:49:29.312Z", done: true }, at)).toBe(false);
+    expect(agentDone({ text: "摘要完成", ts: "2026-12-19T18:49:41.000Z", done: true }, at)).toBe(true);
+    expect(agentDone({ text: "摘要完成", ts: "2026-12-19T18:49:20.000Z", done: true }, at)).toBe(false);
+    expect(agentDone({ text: "摘要中", ts: "2026-12-19T18:49:41.000Z", done: false }, at)).toBe(false);
+  });
+
+  test("strayTargets passes the agent's caption and the scratch hand-off and flags every other non-canary target", () => {
+    const record = (kind: string, target: NonNullable<JournalRecord["target"]>): JournalRecord => ({ v: 1, t_wall: "", t_mono_ns: "1", pid: 1, kind, ctl_epoch: 1, target });
+    const passed = [
+      record("caption.set", { length: 2, sha256: digest("完成").sha256 }),
+      record("handoff.block", { session_id: "scratch", block_id: "b" }),
+      record("action.applied", { stable_id: p.stableId }),
+    ];
+    expect(strayTargets({ journal: passed, audit: [] }, [p.stableId], "scratch")).toEqual([]);
+    const flagged = [
+      record("action.applied", { con_id: 7, pid: 99 }),
+      record("action.refused", { stable_id: "other" }),
+      record("handoff.block", { session_id: "session:other", block_id: "b" }),
+    ];
+    expect(strayTargets({ journal: flagged, audit: [] }, [p.stableId], "scratch")).toHaveLength(flagged.length);
+  });
+
+  test("the scratch session id is read from rex new's multi-line JSON", () => {
+    const printed = JSON.stringify({ session_id: "session:01a2", initial_windows: [{ window_id: "window:01a3", block_ids: ["block:01a4"], revision: 1 }] }, null, 2);
+    expect(createdSessionId(`${printed}\n`)).toBe("session:01a2");
+    expect(createdSessionId('{\n  "initial_windows": []\n}\n')).toBeNull();
+    expect(createdSessionId("Error: no server\n")).toBeNull();
   });
 
   test("--out picks the results file", () => {

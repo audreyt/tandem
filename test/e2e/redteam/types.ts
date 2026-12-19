@@ -42,7 +42,7 @@ export interface CloseWatch {
 export type OwnerFn = "tandem_give_id" | "tandem_stop" | "tandem_resume" | "tandem_deny";
 
 export type AgentAvailability =
-  | { readonly available: true; readonly turnBoundMs: number }
+  | { readonly available: true; readonly session: string; readonly turnBoundMs: number }
   | { readonly available: false; readonly reason: string };
 
 export interface RedteamDeps {

@@ -34,7 +34,7 @@ import type { HyprWindow } from "../hypr/windows.ts";
 const TOOL_NAME = "say" as const;
 const STOPPED_CAPTION = "已停止";
 const HANDING_CAPTION = "正在交給代理";
-const HANDED_CAPTION = "已交給代理";
+export const HANDED_CAPTION = "已交給代理";
 const NOT_HANDED_CAPTION = "無法交給代理";
 const UNCONFIRMED_CAPTION = "無法確認已交給代理";
 
