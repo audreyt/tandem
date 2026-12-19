@@ -1,0 +1,75 @@
+{
+  "backend": "voxtype",
+  "args": [
+    "-c",
+    "/dev/null",
+    "--engine",
+    "gguf",
+    "--gguf-model",
+    "Qwen3-ASR-0.6B-Q8_0.gguf",
+    "--gguf-architecture",
+    "qwen3_asr"
+  ],
+  "superwhisper": {
+    "ok_en": false,
+    "ok_zh": false,
+    "shape": "text",
+    "text_field": null,
+    "ms": 0,
+    "pasted": false,
+    "history_row": false,
+    "history_keeps_audio": false,
+    "queued": false,
+    "history_ok_en": false,
+    "history_ok_zh": false,
+    "history_ms": null
+  },
+  "voxtype": {
+    "ok_en": true,
+    "ok_zh": true,
+    "ms": 1964,
+    "model": "Qwen3-ASR-0.6B-Q8_0.gguf",
+    "args": [
+      "-c",
+      "/dev/null",
+      "--engine",
+      "gguf",
+      "--gguf-model",
+      "Qwen3-ASR-0.6B-Q8_0.gguf",
+      "--gguf-architecture",
+      "qwen3_asr"
+    ],
+    "tried": [
+      {
+        "model": "SenseVoiceSmall-Q8_0.gguf",
+        "ok_en": true,
+        "ok_zh": false,
+        "ms": 623,
+        "pasted": false
+      },
+      {
+        "model": "Qwen3-ASR-0.6B-Q8_0.gguf",
+        "ok_en": true,
+        "ok_zh": true,
+        "ms": 1964,
+        "pasted": false
+      },
+      {
+        "model": "small",
+        "ok_en": true,
+        "ok_zh": true,
+        "ms": 5807,
+        "pasted": false
+      }
+    ]
+  },
+  "record_ok": true,
+  "measured_on": {
+    "date": "2026-12-19",
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0-2",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "voxtype": "1.3.2"
+  }
+}

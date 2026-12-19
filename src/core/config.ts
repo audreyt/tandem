@@ -20,7 +20,9 @@ import { configDir, configFile, stateDir } from "./paths.ts";
 export type FirstMessage = "prompt-flag" | "stdin";
 
 interface ConfigShape {
-  stt: { backend: string };
+  // `args` go between the backend command and its `transcribe FILE`
+  // (todo 7 decision file: engine and model of the measured transcriber).
+  stt: { backend: string; args: string[] };
   handoff: {
     session_label: string;
     block_label: string;
@@ -69,7 +71,7 @@ export type TandemConfig = DeepReadonly<ConfigShape>;
 export type ConfigSection = keyof ConfigShape;
 
 const BUILTIN: ConfigShape = {
-  stt: { backend: "" },
+  stt: { backend: "", args: [] },
   handoff: {
     session_label: "Drawer",
     block_label: "tandem",
@@ -144,6 +146,7 @@ export interface SchemaEntry {
 // and validation cannot drift apart.
 export const CONFIG_SCHEMA: readonly SchemaEntry[] = [
   { section: "stt", key: "backend", kind: "string" },
+  { section: "stt", key: "args", kind: "stringArray" },
   { section: "handoff", key: "session_label", kind: "string" },
   { section: "handoff", key: "block_label", kind: "string" },
   { section: "handoff", key: "command", kind: "stringArray" },

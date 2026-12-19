@@ -40,6 +40,9 @@ beforeEach(() => {
   for (const key of ["ENABLED", "ENDPOINTS"]) setEnv(`TANDEM_DECIDER_${key}`, undefined);
   // No decision file: the measured config/defaults/decider.json is not what is tested.
   setEnv("TANDEM_DECIDER_JSON", join(base, "decider.json"));
+  // Nor config/defaults/stt.json: it may be measured on another machine than
+  // the one whose versions these doubles report.
+  setEnv("TANDEM_STT_JSON", join(base, "stt.json"));
   setEnv("TANDEM_DOTFILES_STATUS_COMMAND", undefined);
 });
 

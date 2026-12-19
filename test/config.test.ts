@@ -116,6 +116,7 @@ function writeTunnel(isolated: Isolated, value: unknown): void {
 describe("built-in defaults", () => {
   test("defaultConfig carries the conservative built-ins", () => {
     expect(defaultConfig.stt.backend).toBe("");
+    expect(defaultConfig.stt.args).toEqual([]);
     expect(defaultConfig.handoff.session_label).toBe("Drawer");
     expect(defaultConfig.handoff.block_label).toBe("tandem");
     expect(defaultConfig.handoff.command).toEqual(["omarchy-agent", "--inline"]);
@@ -174,7 +175,7 @@ describe("five-layer precedence", () => {
       accept_p: 0.5,
       measured_on: { note: "measurement only" },
     });
-    writeDecision("stt", { backend: "layer2-stt", record_ok: true });
+    writeDecision("stt", { backend: "layer2-stt", args: ["--engine", "layer2"], record_ok: true });
     writeDecision("seat", {
       backend: "wayland",
       width: 800,
@@ -186,6 +187,7 @@ describe("five-layer precedence", () => {
     expect(config.decider.model).toBe("Layer2/model");
     expect(config.decider.accept_p).toBe(0.5);
     expect(config.stt.backend).toBe("layer2-stt");
+    expect(config.stt.args).toEqual(["--engine", "layer2"]);
     expect(config.seat.backend).toBe("wayland");
     expect(config.seat["width"]).toBe(800);
     expect(config.seat["pointer_seat"]).toBe("tandem");
@@ -291,6 +293,7 @@ describe("config.toml validation", () => {
 
 const ENV_SAMPLES: Readonly<Record<string, readonly [string, unknown]>> = {
   "stt.backend": ["env-stt", "env-stt"],
+  "stt.args": ['["--engine","env"]', ["--engine", "env"]],
   "handoff.session_label": ["EnvSession", "EnvSession"],
   "handoff.block_label": ["env-block", "env-block"],
   "handoff.command": ['["sh","-c","true"]', ["sh", "-c", "true"]],
