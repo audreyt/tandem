@@ -1,0 +1,4 @@
+#!/bin/sh
+# Command double for a dotfiles status command in test/install.test.ts.
+echo "status: ${FIXTURE_DOTFILES_OUTPUT:-clean}"
+exit "${FIXTURE_DOTFILES_EXIT:-0}"

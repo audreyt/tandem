@@ -1,0 +1,3 @@
+#!/bin/sh
+# Command double for test/install.test.ts: records its arguments, one per line.
+printf '%s\n' "$@" > "$FIXTURE_NOTIFY_LOG"
