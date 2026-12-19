@@ -201,10 +201,13 @@ describe("stop command", () => {
     expect(controlStops().map((entry) => entry.ctl_epoch)).toEqual([3]);
   });
 
+  // The shipped effects; the seat's is a no-op while no seat is up.
+  const shippedEffects = [{ name: "seat", ok: true, t_done_mono_ns: expect.any(String) }];
+
   test("tandem stop sets the latch and the gate demo follows the file", () => {
     const stopped = spawn([binPath, "stop", "--json"]);
     expect(stopped.exitCode).toBe(EXIT.OK);
-    expect(JSON.parse(stopped.stdout)).toEqual({ ok: true, ctl_epoch: 1, stopped: true, latch_written: true, effects: [] });
+    expect(JSON.parse(stopped.stdout)).toEqual({ ok: true, ctl_epoch: 1, stopped: true, latch_written: true, effects: shippedEffects });
     expect(ctl()).toBe("1 1\n");
     expect(spawn(["bun", "run", gateDemo]).exitCode).toBe(EXIT.STOPPED);
 
@@ -220,9 +223,9 @@ describe("stop command", () => {
     writeCtl("2 0\n");
     const result = spawn([binPath, "stop", "--effects-only", "--json"]);
     expect(result.exitCode).toBe(EXIT.OK);
-    expect(JSON.parse(result.stdout)).toEqual({ ok: true, ctl_epoch: 2, stopped: false, latch_written: false, effects: [] });
+    expect(JSON.parse(result.stdout)).toEqual({ ok: true, ctl_epoch: 2, stopped: false, latch_written: false, effects: shippedEffects });
     expect(ctl()).toBe("2 0\n");
-    expect(controlStops()).toEqual([{ ctl_epoch: 2, effects: [] }]);
+    expect(controlStops()).toEqual([{ ctl_epoch: 2, effects: shippedEffects }]);
   });
 
   test("an unknown argument is a usage error that writes nothing", () => {

@@ -5,17 +5,20 @@ import { EXIT } from "../core/exit.ts";
 import type { ExitCode } from "../core/exit.ts";
 import { BusyError } from "../core/lock.ts";
 import { HyprError } from "../hypr/ipc.ts";
+import { SEAT_ACTION_USAGE, isSeatActionVerb } from "../seat/args.ts";
+import { runSeatAction } from "../seat/commands.ts";
 import { SeatError } from "../seat/error.ts";
 import { seatDown, seatUp } from "../seat/lifecycle.ts";
+import { realSeatHost } from "../seat/nested.ts";
 import { seatStatus } from "../seat/status.ts";
 import type { SeatStatus } from "../seat/status.ts";
 import { realSystem } from "../seat/system.ts";
 import type { SeatSystem } from "../seat/system.ts";
 
 export const name = "seat" as const;
-export const summary = "Bring the agent's nested seat up or down, or show its state" as const;
+export const summary = "Bring the agent's nested seat up or down, show its state, or drive the windows inside it" as const;
 
-const USAGE = "usage: tandem seat up [--workspace W] [--json] | tandem seat down [--json] | tandem seat status [--json]";
+const USAGE = `usage: tandem seat up [--workspace W] [--json] | tandem seat down [--json] | tandem seat status [--json] | ${SEAT_ACTION_USAGE}`;
 
 type Request =
   | { readonly verb: "up"; readonly json: boolean; readonly workspace?: string }
@@ -121,7 +124,8 @@ export async function runSeat(argv: readonly string[], system: SeatSystem): Prom
 }
 
 export function run(argv: readonly string[]): Promise<number> {
-  return runSeat(argv, realSystem);
+  const [verb, ...rest] = argv;
+  return isSeatActionVerb(verb) ? runSeatAction(verb, rest, realSeatHost) : runSeat(argv, realSystem);
 }
 
 export const command: Command = { name, summary, run };
