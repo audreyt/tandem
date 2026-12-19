@@ -1,0 +1,11 @@
+[Unit]
+Description=Tandem decider tunnel (SSH local forward to a System One server)
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ssh -NT @IDENTITY_OPTS@ -o BatchMode=yes -o ConnectTimeout=8 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -L 127.0.0.1:@LOCAL_PORT@:127.0.0.1:@REMOTE_PORT@ @HOST@
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=default.target

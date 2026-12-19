@@ -1,0 +1,64 @@
+{
+  "source": "recorded",
+  "recorded": {
+    "date": "2026-12-18",
+    "via": "POST /v1/systemone through the tandem-clef-tunnel local forward, Host 127.0.0.1:18089",
+    "server": "BaseHTTP/0.6 Python/3.14.10",
+    "status": 200,
+    "latency_ms": [
+      47555,
+      45980
+    ],
+    "note": "two identical requests returned byte-identical bodies; request.body is the exact bytes sent (JSON.stringify of requestFor)"
+  },
+  "request": {
+    "utterance": "make it quieter",
+    "options": [
+      {
+        "id": "omarchy audio output volume",
+        "summary": "Change the speaker output volume."
+      },
+      {
+        "id": "omarchy brightness display",
+        "summary": "Change the display brightness."
+      }
+    ],
+    "model": "Cloudflare/clef-2",
+    "body": {
+      "model": "Cloudflare/clef-2",
+      "state": {
+        "utterance": "make it quieter"
+      },
+      "questions": {
+        "intent": {
+          "type": "choice",
+          "instructions": "Which option is the command that `utterance` asks the desktop to run? Choose none when no option is what it asks for.",
+          "criteria": {
+            "omarchy audio output volume": "Change the speaker output volume.",
+            "omarchy brightness display": "Change the display brightness.",
+            "none": "None of the other options is what the utterance asks for."
+          }
+        }
+      }
+    }
+  },
+  "response": {
+    "model": "Cloudflare/clef-2",
+    "answers": {
+      "intent": {
+        "type": "choice",
+        "choice": "omarchy audio output volume",
+        "probabilities": {
+          "omarchy audio output volume": 0.996934175491333,
+          "omarchy brightness display": 0.0007853947463445365,
+          "none": 0.0022803787142038345
+        },
+        "confidence": 0.9794753352919076
+      }
+    },
+    "usage": {
+      "input_tokens": 195,
+      "output_tokens": 0
+    }
+  }
+}

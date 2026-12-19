@@ -172,6 +172,21 @@ export function understand(forms: readonly Form[], said: string, themes: readonl
   return [...found.values()];
 }
 
+/** The arguments of every form whose needed words are all heard, read with
+ * its slot empty: what an utterance no form accounts for may mean. A form
+ * whose slot must be filled reads as nothing, so no argument comes from the
+ * utterance's own words. */
+export function readings(forms: readonly Form[], said: string): (readonly string[])[] {
+  const found = new Map<string, readonly string[]>();
+  for (const form of forms) {
+    if (form.slot !== undefined && (form.slot.kind !== "number" || form.slot.required)) continue;
+    if (!form.need.every((group) => group.some((word) => present(said, word)))) continue;
+    const args = form.args({});
+    found.set(JSON.stringify(args), args);
+  }
+  return [...found.values()];
+}
+
 /** 100 for each needed group with a word in the text, plus that word's length. */
 export function scoreOf(forms: readonly Form[], said: string): number {
   return Math.max(

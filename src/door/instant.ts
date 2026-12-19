@@ -2,9 +2,11 @@ import type { TandemConfig } from "../core/config.ts";
 import { classify } from "../core/policy.ts";
 import type { Origin, PolicySnapshot, Target } from "../core/policy.ts";
 import type { Catalog } from "./catalog.ts";
+import { choose } from "./decider.ts";
+import type { Decider, DeciderOption } from "./decider.ts";
 import { matchPhrase } from "./phrases.ts";
 import type { Phrase } from "./phrases.ts";
-import { canonical, scoreOf, understand } from "./parse.ts";
+import { canonical, readings, scoreOf, understand } from "./parse.ts";
 import { OS_INTENTS, WINDOW_VERBS, WINDOW_VERB_INTENTS } from "./verbs.ts";
 import type { Form, WindowVerb } from "./verbs.ts";
 
@@ -16,7 +18,8 @@ export { canonical };
 // `exact` only when one of them accounts for every word of it. Anything else
 // is handed off. The argv of an exact command is built from the tables; the
 // only words of the utterance that reach it are a number, an installed
-// theme's name and a reminder's message.
+// theme's name and a reminder's message. When two or more readings remain,
+// the optional typed decider may pick one; the pick passes the same gate.
 
 export type InstantLists = TandemConfig["instant"];
 
@@ -59,8 +62,10 @@ export type Decision =
       readonly run: "command";
       readonly argv: readonly string[];
       readonly confirm: boolean;
-      readonly via: "phrase" | "exact";
+      readonly via: "phrase" | "exact" | "decider";
       readonly route?: string;
+      /** The decider's probability for its pick, when `via` is `decider`. */
+      readonly probability?: number;
     }
   /** Tandem's own action; `argv` is the verb and its argument, never a program.
    * `target` is the stable id of the pinned window the verb acts on. */
@@ -70,8 +75,9 @@ export type Decision =
       readonly verb: WindowVerb;
       readonly argv: readonly string[];
       readonly confirm: boolean;
-      readonly via: "exact";
+      readonly via: "exact" | "decider";
       readonly target?: string;
+      readonly probability?: number;
     }
   | { readonly kind: "handoff"; readonly reason: HandoffReason }
   /** The policy denies the action; `reason` is the rule. */
@@ -156,7 +162,7 @@ function handoff(reason: HandoffReason): Decision {
 // The one gate every program passes, a phrase's as well as an exact match's:
 // an Omarchy command runs only when it needs no root, its route is allowed
 // and its arguments are ones the route's grammar accepts.
-function command(argv: readonly string[], via: "phrase" | "exact", ctx: DoorContext, expected?: string): Decision {
+function command(argv: readonly string[], via: "phrase" | "exact" | "decider", ctx: DoorContext, expected?: string): Decision {
   const resolved = ctx.catalog.resolve(argv);
   if (resolved === undefined || (expected !== undefined && resolved.entry.route !== expected)) {
     // A phrase may run a program that is no Omarchy command: it is the owner's own file.
@@ -172,7 +178,7 @@ function command(argv: readonly string[], via: "phrase" | "exact", ctx: DoorCont
   return { kind: "instant", run: "command", argv, confirm: verdict.decision === "confirm", via, route };
 }
 
-function windowVerb(verb: WindowVerb, args: readonly string[], ctx: DoorContext): Decision {
+function windowVerb(verb: WindowVerb, args: readonly string[], via: "exact" | "decider", ctx: DoorContext): Decision {
   if (!ctx.policy.window_verbs.includes(verb)) return handoff("verb_not_allowed");
   const onWindow = WINDOW_VERB_INTENTS.some((intent) => intent.verb === verb && intent.on_window);
   const target = onWindow ? ctx.target : NO_TARGET;
@@ -185,7 +191,7 @@ function windowVerb(verb: WindowVerb, args: readonly string[], ctx: DoorContext)
     verb,
     argv: [verb, ...args],
     confirm: verdict.decision === "confirm",
-    via: "exact",
+    via,
     ...(target.kind === "window" ? { target: target.stable_id } : {}),
   };
 }
@@ -200,6 +206,62 @@ export function decide(text: string, ctx: DoorContext): Decision {
   const [match] = exact;
   if (match === undefined) return handoff(candidates.length === 0 ? "no_match" : "not_exact");
   if (exact.length > 1) return handoff("ambiguous");
-  if (match.run === "window_verb") return windowVerb(match.verb, match.args, ctx);
-  return command([...match.route.split(" "), ...match.args], "exact", ctx, match.route);
+  return gate(match, "exact", ctx);
+}
+
+function gate(match: Match, via: "exact" | "decider", ctx: DoorContext): Decision {
+  if (match.run === "window_verb") return windowVerb(match.verb, match.args, via, ctx);
+  return command([...match.route.split(" "), ...match.args], via, ctx, match.route);
+}
+
+// Only an utterance of words is offered: one with a symbol (`;`, `|`, `$`)
+// is never sent to be guessed at.
+const WORDS_ONLY = /^[\p{L}\p{M}\p{N} ]*$/u;
+
+interface Offer {
+  readonly option: DeciderOption;
+  readonly match: Match;
+}
+
+function offerOf(match: Match, ctx: DoorContext): Offer {
+  if (match.run === "window_verb") {
+    const id = [`window:${match.verb}`, ...match.args].join(" ");
+    return { option: { id, summary: `Tandem's window action: ${id}.` }, match };
+  }
+  const argv = [...match.route.split(" "), ...match.args];
+  const id = argv.join(" ");
+  const known = ctx.catalog.resolve(argv)?.entry.summary ?? "";
+  return { option: { id, summary: `${known} Runs: ${id}`.trim() }, match };
+}
+
+/** What the decider may choose from: the exact matches when there are
+ * several, else every reading of the tables; keyed by option id. */
+function offers(text: string, ctx: DoorContext): Map<string, Offer> {
+  const said = canonical(text);
+  if (!WORDS_ONLY.test(said)) return new Map();
+  const exact = rank(text, ctx).flatMap((item) => (item.match === undefined ? [] : [item.match]));
+  const matches: Match[] =
+    exact.length > 1
+      ? exact
+      : [
+          ...OS_INTENTS.flatMap((intent) => readings(intent.forms, said).map((args): Match => ({ run: "command", route: intent.route, args }))),
+          ...WINDOW_VERB_INTENTS.flatMap((intent) => readings(intent.forms, said).map((args): Match => ({ run: "window_verb", verb: intent.verb, args }))),
+        ];
+  return new Map(matches.map((match) => offerOf(match, ctx)).map((offer) => [offer.option.id, offer]));
+}
+
+/** `decide`, and when it hands off because two or more readings remain, the
+ * decider's pick among them. The pick only selects: it passes the gate an
+ * exact match passes. A decider that is off, unreachable or unsure leaves
+ * the hand-off as it was; an exact match never asks it. */
+export async function decideWithDecider(text: string, ctx: DoorContext, decider: Decider): Promise<Decision> {
+  const decided = decide(text, ctx);
+  if (decided.kind !== "handoff" || (decided.reason !== "ambiguous" && decided.reason !== "not_exact")) return decided;
+  const offered = offers(text, ctx);
+  if (offered.size < 2) return decided;
+  const choice = await choose(text, [...offered.values()].map((offer) => offer.option), decider);
+  const picked = choice.available && choice.accepted ? offered.get(choice.choice) : undefined;
+  if (picked === undefined || !choice.available) return decided;
+  const gated = gate(picked.match, "decider", ctx);
+  return gated.kind === "instant" ? { ...gated, probability: choice.p } : gated;
 }

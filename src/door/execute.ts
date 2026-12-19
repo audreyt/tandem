@@ -12,8 +12,9 @@ import { StateError, updateState } from "../core/state.ts";
 import { mintRef, observeWorld } from "../core/target.ts";
 import type { WindowRef } from "../core/target.ts";
 import { installedThemes, loadCatalog } from "./catalog.ts";
-import { decide, instantLists, windowVerbIn } from "./instant.ts";
-import type { Decision } from "./instant.ts";
+import { deciderFrom } from "./decider.ts";
+import { decideWithDecider, instantLists, windowVerbIn } from "./instant.ts";
+import type { Decision, DoorContext } from "./instant.ts";
 import { loadPhrases, matchPhrase } from "./phrases.ts";
 import type { WindowVerb } from "./verbs.ts";
 import { loadHyprDecision } from "../hypr/decision.ts";
@@ -200,7 +201,7 @@ async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
 
   const lock = pinned !== null && !asked.dryRun ? acquireLock(`window:${pinned.ref.stable_id}`, TOOL_NAME) : null;
   try {
-    const decision = decide(asked.text, {
+    const ctx: DoorContext = {
       catalog: await loadCatalog(),
       phrases,
       themes: installedThemes(),
@@ -215,7 +216,8 @@ async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
               classes: [pinned.window.class, pinned.window.initial_class],
               ownership: pinned.ownership,
             },
-    });
+    };
+    const decision = await decideWithDecider(asked.text, ctx, deciderFrom(config.decider));
     if (decision.kind === "refused") return { code: EXIT.REFUSED, report: { ok: false, dry_run: asked.dryRun, ...decision } };
     // Handing off to an agent is not part of this command yet: the decision is the answer.
     if (decision.kind === "handoff" || asked.dryRun) return { code: EXIT.OK, report: { ok: true, dry_run: asked.dryRun, ...decision } };
