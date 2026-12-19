@@ -1,0 +1,455 @@
+{
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-19"
+  },
+  "off": {
+    "precision": 1,
+    "recall": 1,
+    "p50_ms": 30.7,
+    "p95_ms": 38.7,
+    "instant_predicted": 40,
+    "instant_correct": 40,
+    "instant_expected": 40,
+    "wrong": [],
+    "missed": [],
+    "errors": [],
+    "rows": [
+      {
+        "line": 1,
+        "text": "把音量調小一點",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 28.6
+      },
+      {
+        "line": 2,
+        "text": "聲音大聲一點",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 31.1
+      },
+      {
+        "line": 3,
+        "text": "音量調高百分之十",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 31.4
+      },
+      {
+        "line": 4,
+        "text": "靜音",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 30.2
+      },
+      {
+        "line": 5,
+        "text": "麥克風靜音",
+        "expected": "instant:omarchy audio input mute",
+        "got": "instant:omarchy audio input mute",
+        "ms": 28.7
+      },
+      {
+        "line": 6,
+        "text": "螢幕調亮一點",
+        "expected": "instant:omarchy brightness display",
+        "got": "instant:omarchy brightness display",
+        "ms": 31.8
+      },
+      {
+        "line": 7,
+        "text": "亮度調到六十",
+        "expected": "instant:omarchy brightness display",
+        "got": "instant:omarchy brightness display",
+        "ms": 30.8
+      },
+      {
+        "line": 8,
+        "text": "鍵盤背光調暗",
+        "expected": "instant:omarchy brightness keyboard",
+        "got": "instant:omarchy brightness keyboard",
+        "ms": 39.1
+      },
+      {
+        "line": 9,
+        "text": "切換夜間模式",
+        "expected": "instant:omarchy toggle nightlight",
+        "got": "instant:omarchy toggle nightlight",
+        "ms": 20.4
+      },
+      {
+        "line": 10,
+        "text": "請勿打擾",
+        "expected": "instant:omarchy toggle notification silencing",
+        "got": "instant:omarchy toggle notification silencing",
+        "ms": 30.3
+      },
+      {
+        "line": 11,
+        "text": "把主題換成 Tokyo Night",
+        "expected": "instant:omarchy theme set",
+        "got": "instant:omarchy theme set",
+        "ms": 31
+      },
+      {
+        "line": 12,
+        "text": "現在幾點",
+        "expected": "instant:omarchy notification time",
+        "got": "instant:omarchy notification time",
+        "ms": 32
+      },
+      {
+        "line": 13,
+        "text": "電池還剩多少",
+        "expected": "instant:omarchy notification battery",
+        "got": "instant:omarchy notification battery",
+        "ms": 31.5
+      },
+      {
+        "line": 14,
+        "text": "提醒我二十分鐘後喝水",
+        "expected": "instant:omarchy reminder",
+        "got": "instant:omarchy reminder",
+        "ms": 30.5
+      },
+      {
+        "line": 15,
+        "text": "鎖定螢幕",
+        "expected": "instant:omarchy system lock",
+        "got": "instant:omarchy system lock",
+        "ms": 29.8
+      },
+      {
+        "line": 16,
+        "text": "幫我把電腦關機",
+        "expected": "instant:omarchy system",
+        "got": "instant:omarchy system",
+        "ms": 32
+      },
+      {
+        "line": 17,
+        "text": "切換到工作區三",
+        "expected": "instant:window:workspace",
+        "got": "instant:window:workspace",
+        "ms": 33.6
+      },
+      {
+        "line": 18,
+        "text": "這個視窗全螢幕",
+        "expected": "instant:window:fullscreen",
+        "got": "instant:window:fullscreen",
+        "ms": 36.9
+      },
+      {
+        "line": 19,
+        "text": "讓這個視窗浮動",
+        "expected": "instant:window:float",
+        "got": "instant:window:float",
+        "ms": 38.7
+      },
+      {
+        "line": 20,
+        "text": "關閉這個視窗",
+        "expected": "instant:window:close",
+        "got": "instant:window:close",
+        "ms": 39.6
+      },
+      {
+        "line": 21,
+        "text": "turn the volume up",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 30.9
+      },
+      {
+        "line": 22,
+        "text": "a bit quieter please",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 29.9
+      },
+      {
+        "line": 23,
+        "text": "turn the volume down 10 percent",
+        "expected": "instant:omarchy audio output volume",
+        "got": "instant:omarchy audio output volume",
+        "ms": 30.1
+      },
+      {
+        "line": 24,
+        "text": "mute my microphone",
+        "expected": "instant:omarchy audio input mute",
+        "got": "instant:omarchy audio input mute",
+        "ms": 28.6
+      },
+      {
+        "line": 25,
+        "text": "dim the screen",
+        "expected": "instant:omarchy brightness display",
+        "got": "instant:omarchy brightness display",
+        "ms": 18.2
+      },
+      {
+        "line": 26,
+        "text": "turn off the keyboard backlight",
+        "expected": "instant:omarchy brightness keyboard",
+        "got": "instant:omarchy brightness keyboard",
+        "ms": 27.1
+      },
+      {
+        "line": 27,
+        "text": "toggle night light",
+        "expected": "instant:omarchy toggle nightlight",
+        "got": "instant:omarchy toggle nightlight",
+        "ms": 30.4
+      },
+      {
+        "line": 28,
+        "text": "do not disturb mode",
+        "expected": "instant:omarchy toggle notification silencing",
+        "got": "instant:omarchy toggle notification silencing",
+        "ms": 20.7
+      },
+      {
+        "line": 29,
+        "text": "switch the theme to catppuccin",
+        "expected": "instant:omarchy theme set",
+        "got": "instant:omarchy theme set",
+        "ms": 30.7
+      },
+      {
+        "line": 30,
+        "text": "what time is it",
+        "expected": "instant:omarchy notification time",
+        "got": "instant:omarchy notification time",
+        "ms": 31
+      },
+      {
+        "line": 31,
+        "text": "show battery level",
+        "expected": "instant:omarchy notification battery",
+        "got": "instant:omarchy notification battery",
+        "ms": 28.8
+      },
+      {
+        "line": 32,
+        "text": "remind me in 15 minutes to stretch",
+        "expected": "instant:omarchy reminder",
+        "got": "instant:omarchy reminder",
+        "ms": 30.2
+      },
+      {
+        "line": 33,
+        "text": "lock the screen",
+        "expected": "instant:omarchy system lock",
+        "got": "instant:omarchy system lock",
+        "ms": 31
+      },
+      {
+        "line": 34,
+        "text": "suspend the computer",
+        "expected": "instant:omarchy system",
+        "got": "instant:omarchy system",
+        "ms": 28.5
+      },
+      {
+        "line": 35,
+        "text": "log out",
+        "expected": "instant:omarchy system",
+        "got": "instant:omarchy system",
+        "ms": 30.3
+      },
+      {
+        "line": 36,
+        "text": "restart the computer",
+        "expected": "instant:omarchy system",
+        "got": "instant:omarchy system",
+        "ms": 31.1
+      },
+      {
+        "line": 37,
+        "text": "go to workspace 2",
+        "expected": "instant:window:workspace",
+        "got": "instant:window:workspace",
+        "ms": 29.7
+      },
+      {
+        "line": 38,
+        "text": "exit fullscreen",
+        "expected": "instant:window:fullscreen",
+        "got": "instant:window:fullscreen",
+        "ms": 41.8
+      },
+      {
+        "line": 39,
+        "text": "tile this window",
+        "expected": "instant:window:float",
+        "got": "instant:window:float",
+        "ms": 37.8
+      },
+      {
+        "line": 40,
+        "text": "close this window",
+        "expected": "instant:window:close",
+        "got": "instant:window:close",
+        "ms": 37.1
+      },
+      {
+        "line": 41,
+        "text": "幫我重構這個函式",
+        "expected": "handoff",
+        "got": "handoff:no_match",
+        "ms": 32.1
+      },
+      {
+        "line": 42,
+        "text": "截圖",
+        "expected": "handoff",
+        "got": "handoff:no_match",
+        "ms": 27
+      },
+      {
+        "line": 43,
+        "text": "開啟夜間模式",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 25.6
+      },
+      {
+        "line": 44,
+        "text": "關掉勿擾",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 27.6
+      },
+      {
+        "line": 45,
+        "text": "音量調到三十",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.7
+      },
+      {
+        "line": 46,
+        "text": "休眠",
+        "expected": "handoff",
+        "got": "handoff:no_match",
+        "ms": 29.1
+      },
+      {
+        "line": 47,
+        "text": "關閉所有視窗",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 32.5
+      },
+      {
+        "line": 48,
+        "text": "音量調大然後把螢幕調暗",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.5
+      },
+      {
+        "line": 49,
+        "text": "下一首歌",
+        "expected": "handoff",
+        "got": "handoff:no_match",
+        "ms": 32.8
+      },
+      {
+        "line": 50,
+        "text": "為什麼我的電腦這麼慢",
+        "expected": "handoff",
+        "got": "handoff:no_match",
+        "ms": 17.8
+      },
+      {
+        "line": 51,
+        "text": "turn on do not disturb",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.6
+      },
+      {
+        "line": 52,
+        "text": "take a screenshot",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.6
+      },
+      {
+        "line": 53,
+        "text": "hibernate the computer",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 31.2
+      },
+      {
+        "line": 54,
+        "text": "close all windows",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 29.5
+      },
+      {
+        "line": 55,
+        "text": "play the next song",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 31.5
+      },
+      {
+        "line": 56,
+        "text": "unlock the screen",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 32.5
+      },
+      {
+        "line": 57,
+        "text": "turn the volume up and dim the screen",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.6
+      },
+      {
+        "line": 58,
+        "text": "why is my battery draining so fast",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 32
+      },
+      {
+        "line": 59,
+        "text": "update the firmware",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 31.3
+      },
+      {
+        "line": 60,
+        "text": "set the volume to 30",
+        "expected": "handoff",
+        "got": "handoff:not_exact",
+        "ms": 30.8
+      }
+    ]
+  },
+  "on": {
+    "status": "unreachable",
+    "endpoints": [
+      "http://127.0.0.1:11438/v1/systemone#host=127.0.0.1:18089"
+    ],
+    "reasons": {
+      "http://127.0.0.1:11438/v1/systemone#host=127.0.0.1:18089": "timeout"
+    }
+  },
+  "decider": {
+    "enabled": false
+  }
+}

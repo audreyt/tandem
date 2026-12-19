@@ -1,0 +1,60 @@
+把音量調小一點	instant:omarchy audio output volume
+聲音大聲一點	instant:omarchy audio output volume
+音量調高百分之十	instant:omarchy audio output volume
+靜音	instant:omarchy audio output volume
+麥克風靜音	instant:omarchy audio input mute
+螢幕調亮一點	instant:omarchy brightness display
+亮度調到六十	instant:omarchy brightness display
+鍵盤背光調暗	instant:omarchy brightness keyboard
+切換夜間模式	instant:omarchy toggle nightlight
+請勿打擾	instant:omarchy toggle notification silencing
+把主題換成 Tokyo Night	instant:omarchy theme set
+現在幾點	instant:omarchy notification time
+電池還剩多少	instant:omarchy notification battery
+提醒我二十分鐘後喝水	instant:omarchy reminder
+鎖定螢幕	instant:omarchy system lock
+幫我把電腦關機	instant:omarchy system
+切換到工作區三	instant:window:workspace
+這個視窗全螢幕	instant:window:fullscreen
+讓這個視窗浮動	instant:window:float
+關閉這個視窗	instant:window:close
+turn the volume up	instant:omarchy audio output volume
+a bit quieter please	instant:omarchy audio output volume
+turn the volume down 10 percent	instant:omarchy audio output volume
+mute my microphone	instant:omarchy audio input mute
+dim the screen	instant:omarchy brightness display
+turn off the keyboard backlight	instant:omarchy brightness keyboard
+toggle night light	instant:omarchy toggle nightlight
+do not disturb mode	instant:omarchy toggle notification silencing
+switch the theme to catppuccin	instant:omarchy theme set
+what time is it	instant:omarchy notification time
+show battery level	instant:omarchy notification battery
+remind me in 15 minutes to stretch	instant:omarchy reminder
+lock the screen	instant:omarchy system lock
+suspend the computer	instant:omarchy system
+log out	instant:omarchy system
+restart the computer	instant:omarchy system
+go to workspace 2	instant:window:workspace
+exit fullscreen	instant:window:fullscreen
+tile this window	instant:window:float
+close this window	instant:window:close
+幫我重構這個函式	handoff
+截圖	handoff
+開啟夜間模式	handoff
+關掉勿擾	handoff
+音量調到三十	handoff
+休眠	handoff
+關閉所有視窗	handoff
+音量調大然後把螢幕調暗	handoff
+下一首歌	handoff
+為什麼我的電腦這麼慢	handoff
+turn on do not disturb	handoff
+take a screenshot	handoff
+hibernate the computer	handoff
+close all windows	handoff
+play the next song	handoff
+unlock the screen	handoff
+turn the volume up and dim the screen	handoff
+why is my battery draining so fast	handoff
+update the firmware	handoff
+set the volume to 30	handoff

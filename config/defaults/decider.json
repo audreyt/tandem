@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0.r8994.gbffab22-1",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-19"
+  }
+}

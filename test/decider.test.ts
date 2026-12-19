@@ -311,6 +311,8 @@ describe("tunnel record, config and say", () => {
     for (const key of keys) delete process.env[key];
     process.env["TANDEM_STATE_DIR"] = join(base, "state");
     process.env["TANDEM_CONFIG"] = join(base, "config");
+    // No decision file: the measured config/defaults/decider.json is not what is tested.
+    process.env["TANDEM_DECIDER_JSON"] = join(base, "decider.json");
   }
 
   afterEach(() => {
@@ -354,6 +356,7 @@ describe("tunnel record, config and say", () => {
       TANDEM_RUNTIME_DIR: join(base, "run", "tandem"),
       TANDEM_STATE_DIR: join(base, "state"),
       TANDEM_CONFIG: join(base, "config"),
+      TANDEM_DECIDER_JSON: join(base, "decider.json"),
       TANDEM_PHRASES: join(base, "phrases.toml"),
       OMARCHY_PATH: join(base, "omarchy"),
       TANDEM_SHIM_SCRIPT: join(base, "script.json"),
