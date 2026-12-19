@@ -53,6 +53,18 @@ export async function discoverCommands(): Promise<readonly Command[]> {
   return commands;
 }
 
+// Commands the Hyprland module runs and nobody lists. Each is named here,
+// so no other file starting with `_` is ever imported.
+const INTERNAL_COMMANDS: readonly string[] = ["_note"];
+
+async function internalCommand(name: string): Promise<Command | undefined> {
+  if (!INTERNAL_COMMANDS.includes(name)) return undefined;
+  const mod: unknown = await import(join(import.meta.dir, "commands", `${name}.ts`));
+  const command = extractCommand(mod);
+  if (command === undefined) throw new Error(`invalid command module: ${name}.ts`);
+  return command;
+}
+
 function printJson(value: unknown): void {
   console.log(JSON.stringify(value));
 }
@@ -85,7 +97,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return EXIT.OK;
   }
 
-  const command = commands.find((candidate) => candidate.name === first);
+  const command = commands.find((candidate) => candidate.name === first) ?? (await internalCommand(first));
   if (command === undefined) {
     const message = `unknown command: ${first}`;
     console.error(message);
