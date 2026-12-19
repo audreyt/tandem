@@ -43,6 +43,9 @@ beforeEach(() => {
   // Nor config/defaults/stt.json: it may be measured on another machine than
   // the one whose versions these doubles report.
   setEnv("TANDEM_STT_JSON", join(base, "stt.json"));
+  // Nor config/defaults/handoff.json, measured by the hand-off spike for the
+  // same reason.
+  setEnv("TANDEM_HANDOFF_JSON", join(base, "handoff.json"));
   setEnv("TANDEM_DOTFILES_STATUS_COMMAND", undefined);
 });
 

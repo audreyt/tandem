@@ -1,0 +1,29 @@
+{
+  "send_ok": true,
+  "output_event_kind": "none",
+  "closed_block_exit": 3,
+  "standin_echo_ms": 82,
+  "run_wait_propagates_exit": true,
+  "client_pid_field": "principal.pid",
+  "shown_view": {
+    "method": "api:client.perform:client.view.shown",
+    "lag_ms": 59,
+    "switch_method": "rex -C <client_id> do session.select"
+  },
+  "launcher_has_prompt": true,
+  "real_turn": {
+    "attempted": true,
+    "available": true,
+    "first_turn_ms": 14850,
+    "echo_ms": 69,
+    "midturn_typing": "visible",
+    "interrupt_key": "escape"
+  },
+  "measured_on": {
+    "hyprland": "0.57.2",
+    "omarchy": "4.6.0-2",
+    "sway": "1.12",
+    "rex": "1.0.1",
+    "date": "2026-12-19"
+  }
+}
