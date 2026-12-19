@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands in for setsid in the seat tests: it becomes the command in place and
+# never forks, so the test's child process is the one that reaches the double.
+exec "$@"

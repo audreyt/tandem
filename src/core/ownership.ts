@@ -71,21 +71,26 @@ export function readOwned(): OwnedEntry[] {
   });
 }
 
-/** Records that Tandem opened the window `ref` names. Call it only for a
- * window Tandem itself opened. The file is replaced by rename, so a reader
- * sees the old list or the new one. Throws BusyError (exit 8) while another
- * process is rewriting the file. */
-export function recordOwned(ref: WindowRef, label: string): void {
+/** The window an entry is about: one stable id in one compositor instance. */
+type WindowName = Pick<WindowRef, "instance" | "stable_id">;
+
+function names(entry: OwnedEntry, window: WindowName): boolean {
+  return entry.instance === window.instance && entry.stable_id === window.stable_id;
+}
+
+// The one writer. The file is replaced by rename, so a reader sees the old
+// list or the new one. Throws BusyError (exit 8) while another process is
+// rewriting the file.
+function rewriteOwned(change: (entries: readonly OwnedEntry[]) => readonly OwnedEntry[]): void {
   const runtime = ensureRuntimeDir();
   const lock = acquireLock(LOCK_KEY, "ownership");
   try {
-    const others = readOwned().filter((entry) => entry.instance !== ref.instance || entry.stable_id !== ref.stable_id);
-    const entry: OwnedEntry = { instance: ref.instance, stable_id: ref.stable_id, fingerprint: ref.fingerprint, label };
+    const next = change(readOwned());
     const temp = join(runtime, `owned.json.${process.pid}.${crypto.randomUUID()}.tmp`);
     const fd = openSync(temp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
     try {
       try {
-        writeSync(fd, `${JSON.stringify([...others, entry])}\n`);
+        writeSync(fd, `${JSON.stringify(next)}\n`);
         fsyncSync(fd);
       } finally {
         closeSync(fd);
@@ -98,6 +103,18 @@ export function recordOwned(ref: WindowRef, label: string): void {
   } finally {
     lock.release();
   }
+}
+
+/** Records that Tandem opened the window `ref` names. Call it only for a
+ * window Tandem itself opened. */
+export function recordOwned(ref: WindowRef, label: string): void {
+  const entry: OwnedEntry = { instance: ref.instance, stable_id: ref.stable_id, fingerprint: ref.fingerprint, label };
+  rewriteOwned((entries) => [...entries.filter((other) => !names(other, ref)), entry]);
+}
+
+/** Drops the record of a window Tandem opened, once Tandem has closed it. */
+export function forgetOwned(window: WindowName): void {
+  rewriteOwned((entries) => entries.filter((entry) => !names(entry, window)));
 }
 
 /** The entry that makes `window` owned in `world`, or null. */

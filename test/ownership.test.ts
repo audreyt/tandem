@@ -8,6 +8,7 @@ import { BusyError, acquireLock } from "../src/core/lock.ts";
 import {
   HANDED_TAG,
   OwnershipError,
+  forgetOwned,
   isHandedOver,
   ownedFile,
   ownerEntry,
@@ -95,6 +96,17 @@ describe("owned.json", () => {
     recordOwned(refTo(windowA), "here");
     recordOwned(refTo(windowA, world({ instance: "inst-b" })), "there");
     expect(readOwned().map((entry) => entry.instance)).toEqual(["inst-a", "inst-b"]);
+  });
+
+  test("forgetting a window drops its entry and keeps every other", () => {
+    recordOwned(refTo(windowA), "here");
+    recordOwned(refTo(windowA, world({ instance: "inst-b" })), "there");
+    recordOwned(refTo(windowB), "other");
+    forgetOwned({ instance: "inst-a", stable_id: windowA.stable_id });
+    expect(readOwned().map((entry) => [entry.instance, entry.stable_id, entry.label])).toEqual([
+      ["inst-b", windowA.stable_id, "there"],
+      ["inst-a", windowB.stable_id, "other"],
+    ]);
   });
 
   test("a file that is not a list of entries is an error and is left as it is", () => {
