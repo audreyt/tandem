@@ -152,6 +152,13 @@ function untrack(path: string): void {
   if (held.size === 0) process.off("exit", releaseHeld);
 }
 
+// Locks this process keeps across calls, for a long-lived driver such as the
+// MCP server. While a key is retained, acquireLock and retainLock in this
+// process reuse it and get a handle whose release() does nothing; every other
+// process still gets BusyError. The file goes when releaseRetainedLock runs or
+// this process exits.
+const retained = new Map<string, Lock>();
+
 /** Takes the lock for `key`, or throws BusyError (exit 8) naming the owner
  * while the process that holds it exists. */
 export function acquireLock(key: string, owner: string): Lock {
@@ -161,6 +168,7 @@ export function acquireLock(key: string, owner: string): Lock {
   if (owner === "" || owner.length > OWNER_MAX || CONTROL_CHARACTER.test(owner)) {
     throw new LockError("invalid_owner", "lock owner must be 1 to 128 characters with no control character");
   }
+  if (retained.has(key)) return { key, owner, release() {} };
   const ticks = startTicks(process.pid);
   if (ticks === null) throw new Error("cannot read the start time of this process from /proc");
   const record: LockRecord = { pid: process.pid, start_ticks: ticks, owner };
@@ -194,6 +202,34 @@ export function acquireLock(key: string, owner: string): Lock {
       releaseOwned(path, record);
     },
   };
+}
+
+/** Keeps the lock for `key` until releaseRetainedLock or exit. True when
+ * this call took it, false when this process already kept it. */
+export function retainLock(key: string, owner: string): boolean {
+  if (retained.has(key)) return false;
+  retained.set(key, acquireLock(key, owner));
+  return true;
+}
+
+/** Gives up a retained lock; false when `key` was not retained. */
+export function releaseRetainedLock(key: string): boolean {
+  const lock = retained.get(key);
+  if (lock === undefined) return false;
+  retained.delete(key);
+  lock.release();
+  return true;
+}
+
+/** Gives up every retained lock and returns their keys. */
+export function releaseRetainedLocks(): string[] {
+  const keys = retainedLocks();
+  for (const key of keys) releaseRetainedLock(key);
+  return keys;
+}
+
+export function retainedLocks(): string[] {
+  return [...retained.keys()].sort();
 }
 
 /** Every lock file with its recorded holder and whether that process still

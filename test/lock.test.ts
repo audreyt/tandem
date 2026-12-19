@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXIT } from "../src/core/exit.ts";
 import { BusyError, LockError, acquireLock, listLocks, locksDir } from "../src/core/lock.ts";
+import { releaseRetainedLock, releaseRetainedLocks, retainLock, retainedLocks } from "../src/core/lock.ts";
 import type { Lock, LockRecord } from "../src/core/lock.ts";
 import { startTicks } from "../src/core/state.ts";
 
@@ -226,6 +227,39 @@ describe("contention", () => {
   test("of 12 processes racing to take over a dead lock exactly one wins", async () => {
     seed("seat", JSON.stringify({ pid: await deadPid(), start_ticks: "1", owner: "ghost" }));
     expect(await race()).toEqual([]);
+  });
+});
+
+describe("retained locks", () => {
+  afterEach(() => {
+    releaseRetainedLocks();
+  });
+
+  test("this process reuses a retained lock and only releaseRetainedLock gives it up", () => {
+    expect(retainLock("seat", "mcp:a")).toBe(true);
+    expect(retainLock("seat", "mcp:b")).toBe(false);
+    acquireLock("seat", "seat click").release();
+    expect(recorded("seat").owner).toBe("mcp:a");
+    expect(retainedLocks()).toEqual(["seat"]);
+
+    expect(releaseRetainedLock("seat")).toBe(true);
+    expect(releaseRetainedLock("seat")).toBe(false);
+    expect(existsSync(lockFile("seat"))).toBe(false);
+    expect(() => retainLock("../x", "mcp:a")).toThrow(LockError);
+  });
+
+  test("another process is busy while the lock is retained and wins once it is released", async () => {
+    retainLock("seat", "mcp:a");
+    retainLock("window:0x9", "mcp:a");
+    const refused = spawnHolder("seat", "other");
+    expect(await firstLine(refused)).toBe(`busy ${EXIT.BUSY} mcp:a`);
+    expect(await finish([refused])).toEqual([0]);
+
+    expect(releaseRetainedLocks()).toEqual(["seat", "window:0x9"]);
+    const winner = spawnHolder("seat", "other");
+    expect(await firstLine(winner)).toBe("won");
+    expect(await finish([winner])).toEqual([0]);
+    expect(lockFiles()).toEqual([]);
   });
 });
 
