@@ -6,6 +6,9 @@ import { BusyError, acquireLock } from "../core/lock.ts";
 import { seatOpen, seatWindowList } from "./apps.ts";
 import { SEAT_ACTION_USAGE, SeatUsageError, parseSeatAction } from "./args.ts";
 import type { SeatAction, SeatActionVerb } from "./args.ts";
+import { resolveAxClick } from "./ax-click.ts";
+import { AxError, realIo } from "./ax-seat.ts";
+import type { AxIo } from "./ax-seat.ts";
 import { SeatError } from "./error.ts";
 import { SeatFault } from "./fault.ts";
 import { clickSteps, dragSteps, drivePointer, moveSteps, requireStepsOnOutput, scrollSteps } from "./input.ts";
@@ -34,6 +37,7 @@ function failureOf(e: unknown): Failure | null {
   if (e instanceof SeatFault || e instanceof SeatError) return { error: e.code, message: e.message, code: e.exitCode };
   if (e instanceof StoppedError) return { error: "stopped", message: e.message, code: e.exitCode };
   if (e instanceof BusyError) return { error: "busy", message: e.message, code: e.exitCode };
+  if (e instanceof AxError) return { error: e.error, message: e.message, code: e.exitCode };
   if (e instanceof ConfigError) return { error: "invalid_config", message: e.message, code: EXIT.USAGE };
   return null;
 }
@@ -42,6 +46,7 @@ interface Context {
   readonly session: SeatSession;
   readonly epoch: number;
   readonly taskId: string;
+  readonly axIo: AxIo;
 }
 
 async function point(context: Context, tool: string, conId: number, steps: readonly PointerStep[]): Promise<object> {
@@ -66,8 +71,10 @@ async function perform(action: SeatAction, context: Context): Promise<object> {
       return seatOpen(session, action, context);
     case "windows":
       return { windows: await seatWindowList(session) };
-    case "click":
-      return point(context, "seat.click", action.conId, clickSteps(action.point, action.button, action.double));
+    case "click": {
+      const at = "axRef" in action ? await resolveAxClick(action.axRef, context.axIo) : action;
+      return point(context, "seat.click", at.conId, clickSteps(at.point, action.button, action.double));
+    }
     case "move":
       return point(context, "seat.move", action.conId, moveSteps(action.point));
     case "drag":
@@ -93,13 +100,13 @@ async function perform(action: SeatAction, context: Context): Promise<object> {
   }
 }
 
-async function underLock(action: SeatAction, host: SeatHost): Promise<object> {
+async function underLock(action: SeatAction, host: SeatHost, axIo: AxIo): Promise<object> {
   const lock = acquireLock(SEAT_LOCK, `seat ${action.verb}`);
   try {
     const session = await openSession(host);
     const { epoch } = readLatch();
     if (action.verb !== "windows") checkGate(epoch);
-    return await perform(action, { session, epoch, taskId: crypto.randomUUID() });
+    return await perform(action, { session, epoch, taskId: crypto.randomUUID(), axIo });
   } finally {
     lock.release();
   }
@@ -111,8 +118,9 @@ function plain(result: object): string {
     .join("\n");
 }
 
-/** One seat action against `host`; `realSeatHost` drives the real seat. */
-export async function runSeatAction(verb: SeatActionVerb, args: readonly string[], host: SeatHost): Promise<number> {
+/** One seat action against `host`; `realSeatHost` drives the real seat and
+ * `realIo` reaches the real accessibility helper for `click --ax`. */
+export async function runSeatAction(verb: SeatActionVerb, args: readonly string[], host: SeatHost, axIo: AxIo = realIo): Promise<number> {
   let action: SeatAction;
   try {
     action = parseSeatAction(verb, args);
@@ -123,7 +131,7 @@ export async function runSeatAction(verb: SeatActionVerb, args: readonly string[
     return EXIT.USAGE;
   }
   try {
-    const result = await underLock(action, host);
+    const result = await underLock(action, host, axIo);
     console.log(action.json ? JSON.stringify({ ok: true, ...result }) : plain(result));
     return EXIT.OK;
   } catch (e) {

@@ -1,16 +1,19 @@
 import { resolve } from "node:path";
+import { AxError, splitAxRef } from "./ax-seat.ts";
+import type { AxRef } from "./ax-seat.ts";
 import type { Button } from "./helper.ts";
 import { parseChord } from "./keys.ts";
 import type { Chord } from "./keys.ts";
 import type { Point } from "./target.ts";
 
 // The command lines of the seat commands that act inside the seat, parsed
-// once into typed requests. Every command that sends input needs `--con`.
+// once into typed requests. Every command that sends input needs `--con`,
+// except `click --ax`, whose container comes from the accessibility node.
 
 export const SEAT_ACTION_USAGE = [
   "tandem seat open [--a11y] [--json] -- <argv...>",
   "tandem seat windows [--json]",
-  "tandem seat click --con ID X Y [--button left|right|middle] [--double] [--json]",
+  "tandem seat click (--con ID X Y | --ax <snapshot>:<ref>) [--button left|right|middle] [--double] [--json]",
   "tandem seat move --con ID X Y [--json]",
   "tandem seat drag --con ID X1 Y1 X2 Y2 [--json]",
   "tandem seat scroll --con ID X Y DY [--json]",
@@ -19,10 +22,13 @@ export const SEAT_ACTION_USAGE = [
   "tandem seat look [--con ID] [--out FILE] [--json]",
 ].join(" | ");
 
+/** Where a click lands: a point in a container, or an accessibility node. */
+export type ClickAt = { readonly conId: number; readonly point: Point } | { readonly axRef: AxRef };
+
 export type SeatAction =
   | { readonly verb: "open"; readonly json: boolean; readonly a11y: boolean; readonly argv: readonly string[] }
   | { readonly verb: "windows"; readonly json: boolean }
-  | { readonly verb: "click"; readonly json: boolean; readonly conId: number; readonly point: Point; readonly button: Button; readonly double: boolean }
+  | ({ readonly verb: "click"; readonly json: boolean; readonly button: Button; readonly double: boolean } & ClickAt)
   | { readonly verb: "move"; readonly json: boolean; readonly conId: number; readonly point: Point }
   | { readonly verb: "drag"; readonly json: boolean; readonly conId: number; readonly from: Point; readonly to: Point }
   | { readonly verb: "scroll"; readonly json: boolean; readonly conId: number; readonly point: Point; readonly dy: number }
@@ -38,7 +44,7 @@ const BUTTONS: readonly Button[] = ["left", "right", "middle"];
 const FLAGS: Readonly<Record<SeatActionVerb, Readonly<Record<string, boolean>>>> = {
   open: { "--a11y": false },
   windows: {},
-  click: { "--con": true, "--button": true, "--double": false },
+  click: { "--con": true, "--ax": true, "--button": true, "--double": false },
   move: { "--con": true },
   drag: { "--con": true },
   scroll: { "--con": true },
@@ -117,6 +123,25 @@ function one(words: readonly string[], what: string): string {
   return word;
 }
 
+function axRef(text: string): AxRef {
+  try {
+    return splitAxRef(text);
+  } catch (e) {
+    if (e instanceof AxError) throw new SeatUsageError(e.message);
+    throw e;
+  }
+}
+
+function clickAt(flags: ReadonlyMap<string, string>, words: readonly string[]): ClickAt {
+  const ax = flags.get("--ax");
+  if (ax === undefined) {
+    const [x = 0, y = 0] = points(words, 2, "click");
+    return { conId: conId(flags, "click"), point: { x, y } };
+  }
+  if (flags.has("--con") || words.length > 0) throw new SeatUsageError("seat click takes --ax <snapshot>:<ref> or --con ID X Y, not both");
+  return { axRef: axRef(ax) };
+}
+
 function none(words: readonly string[], verb: string): void {
   if (words.length > 0) throw new SeatUsageError(`seat ${verb} takes no further arguments`);
 }
@@ -131,10 +156,8 @@ export function parseSeatAction(verb: SeatActionVerb, args: readonly string[]): 
     case "windows":
       none(words, verb);
       return { verb, json };
-    case "click": {
-      const [x = 0, y = 0] = points(words, 2, verb);
-      return { verb, json, conId: conId(flags, verb), point: { x, y }, button: button(flags.get("--button")), double: flags.has("--double") };
-    }
+    case "click":
+      return { verb, json, button: button(flags.get("--button")), double: flags.has("--double"), ...clickAt(flags, words) };
     case "move": {
       const [x = 0, y = 0] = points(words, 2, verb);
       return { verb, json, conId: conId(flags, verb), point: { x, y } };

@@ -6,7 +6,7 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "check": "bun run typecheck && bun test && lua test/lua/run.lua"
+    "check": "bun run typecheck && bun test && lua test/lua/run.lua && python3 -I -B -m unittest discover -s helpers -p 'test_*.py'"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
