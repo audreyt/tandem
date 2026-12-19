@@ -1,0 +1,13 @@
+{
+  "active_window": {
+    "class": "org.tandem.fixture",
+    "title": "tandem-fixture-card",
+    "stable_id": "18000026",
+    "handed": false
+  },
+  "rex": {
+    "block_id": "block:00000000-0000-0000-0000-00000000c0de",
+    "tail": "FIXTURE-CARD-TAIL-1\nFIXTURE-CARD-TAIL-2"
+  },
+  "time": "2026-12-19T00:00:00.000Z"
+}

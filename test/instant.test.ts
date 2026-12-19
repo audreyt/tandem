@@ -506,9 +506,11 @@ describe("say", () => {
     const lower = await tandem(["--text", "把音量調小一點", "--dry-run"]);
     expect(lower).toMatchObject({ code: EXIT.OK, report: { ok: true, dry_run: true, kind: "instant", argv: ["omarchy", "audio", "output", "volume", "lower"], confirm: false, via: "exact" } });
     expect((await tandem(["--text", "關機", "--dry-run"])).report).toMatchObject({ kind: "instant", confirm: true, argv: ["omarchy", "system", "shutdown"] });
-    expect((await tandem(["--text", "截圖", "--dry-run"])).report).toMatchObject({ kind: "handoff" });
-    expect((await tandem(["--text", "幫我重構這個函式", "--dry-run"])).report).toMatchObject({ kind: "handoff" });
-    expect(await tandem(["--text", "把音量調小一點; rm -rf ~"])).toMatchObject({ code: EXIT.OK, report: { kind: "handoff" } });
+    // A hand-off's card comes from the fixture file, so the desktop is not read.
+    const card = { TANDEM_CONTEXT_FILE: join(import.meta.dir, "fixtures", "context", "card.json") };
+    expect((await tandem(["--text", "截圖", "--dry-run"], card)).report).toMatchObject({ kind: "handoff" });
+    expect((await tandem(["--text", "幫我重構這個函式", "--dry-run"], card)).report).toMatchObject({ kind: "handoff" });
+    expect(await tandem(["--text", "把音量調小一點; rm -rf ~", "--dry-run"], card)).toMatchObject({ code: EXIT.OK, report: { kind: "handoff" } });
     expect(calls()).toEqual(["commands --json"]);
     expect(journalKinds()).toEqual([]);
     expect(fake.requests).toEqual([]);

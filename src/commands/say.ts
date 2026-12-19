@@ -9,9 +9,9 @@ export { say };
 export type { SayReport, SayRequest, SayResult };
 
 export const name = "say" as const;
-export const summary = "Decide what an utterance asks for and run it when it is an instant command" as const;
+export const summary = "Run an utterance as an instant command, or hand it to the drawer agent with a context card" as const;
 
-const USAGE = "usage: tandem say --text T [--target STABLE_ID] [--origin typed|file] [--dry-run] [--json]";
+const USAGE = "usage: tandem say --text T [--target STABLE_ID] [--origin typed|file] [--dry-run [--print-context]] [--json]";
 
 interface Options extends SayRequest {
   readonly json: boolean;
@@ -24,11 +24,13 @@ function parseArgs(argv: readonly string[]): Options {
   let target: string | undefined;
   let origin: Origin = "typed";
   let dryRun = false;
+  let printContext = false;
   let json = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") json = true;
     else if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--print-context") printContext = true;
     else if (arg === "--text" || arg === "--target" || arg === "--origin") {
       // A flag in the value's place means the value is missing: `--text --json`
       // is a usage error, not the utterance "--json" answered without JSON.
@@ -43,7 +45,9 @@ function parseArgs(argv: readonly string[]): Options {
     } else throw new UsageError(`unknown argument: ${arg}`);
   }
   if (text === undefined || text.trim() === "") throw new UsageError("--text is required");
-  return { text, origin, dryRun, json, ...(target === undefined ? {} : { target }) };
+  // The full card is for inspecting a fixture window; it is never printed by a real hand-off.
+  if (printContext && !dryRun) throw new UsageError("--print-context needs --dry-run");
+  return { text, origin, dryRun, printContext, json, ...(target === undefined ? {} : { target }) };
 }
 
 function exitCodeOf(e: unknown): number | undefined {
@@ -54,6 +58,7 @@ function exitCodeOf(e: unknown): number | undefined {
 
 function line(report: SayReport): string {
   if ("error" in report) return `say: ${report.error}`;
+  if (report.kind === "handoff" && report.outcome !== undefined) return `handoff ${report.outcome}: ${report.reason}`;
   if (report.kind !== "instant") return `${report.kind}: ${report.reason}`;
   const state = report.outcome ?? (report.confirm ? "would ask to run" : "would run");
   return `${state}: ${report.argv.join(" ")}`;

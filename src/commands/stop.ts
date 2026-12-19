@@ -55,7 +55,10 @@ function lines(report: StopReport): string {
   const latch = report.latch_written ? "latch written" : "latch left as it was";
   return [
     `stop: epoch ${report.ctl_epoch}, ${latch}, ${report.effects.length} effects`,
-    ...report.effects.map((effect) => `effect ${effect.name}: ${effect.ok ? "ok" : `failed (${effect.error})`}`),
+    ...report.effects.map((effect) => {
+      const acted = effect.acted_on === undefined ? "" : ` on ${effect.acted_on}`;
+      return `effect ${effect.name}: ${effect.ok ? `ok${acted}` : `failed (${effect.error})`}`;
+    }),
   ].join("\n");
 }
 

@@ -400,7 +400,9 @@ describe("tunnel record, config and say", () => {
     const { endpoint, port } = refusedEndpoint();
     writeRecord(`${endpoint}#host=127.0.0.1:18089`, port);
     expect(await sayDry(EXACT)).toMatchObject({ code: EXIT.OK, report: { kind: "instant", via: "exact", argv: LOWER_ARGV, dry_run: true } });
-    expect(await sayDry(QUIETER)).toEqual({ code: EXIT.OK, report: { ok: true, dry_run: true, kind: "handoff", reason: "not_exact" } });
+    // With no compositor to ask, the hand-off's card has no window and no Rex part.
+    const noWindow = { class: null, stable_id: null, title_len: 0, rex_block_id: null, rex_tail_lines: 0 };
+    expect(await sayDry(QUIETER)).toEqual({ code: EXIT.OK, report: { ok: true, dry_run: true, kind: "handoff", reason: "not_exact", context_shape: noWindow } });
     expect(omarchyCalls()).toEqual(["commands --json"]);
   });
 });

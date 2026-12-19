@@ -1,5 +1,6 @@
 import { request } from "../core/approval.ts";
 import { loadConfig, loadDecisionFile } from "../core/config.ts";
+import type { TandemConfig } from "../core/config.ts";
 import { EXIT } from "../core/exit.ts";
 import { DISPATCHING, appendJournal, digest } from "../core/journal.ts";
 import type { JournalEvent } from "../core/journal.ts";
@@ -9,9 +10,14 @@ import { isHandedOver, ownerEntry, readOwned } from "../core/ownership.ts";
 import { snapshotFrom } from "../core/policy.ts";
 import type { Origin, Ownership } from "../core/policy.ts";
 import { StateError, updateState } from "../core/state.ts";
+import type { TandemState } from "../core/state.ts";
 import { mintRef, observeWorld } from "../core/target.ts";
 import type { WindowRef } from "../core/target.ts";
 import { installedThemes, loadCatalog } from "./catalog.ts";
+import { cardFromFile, shapeOf, snapshot } from "./context.ts";
+import type { Card, ContextShape, PinnedWindow } from "./context.ts";
+import { handOff, loadMechanics, realRex } from "./handoff.ts";
+import type { BlockUse, HandoffResult } from "./handoff.ts";
 import { deciderFrom } from "./decider.ts";
 import { decideWithDecider, instantLists, windowVerbIn } from "./instant.ts";
 import type { Decision, DoorContext } from "./instant.ts";
@@ -25,6 +31,10 @@ import type { HyprWindow } from "../hypr/windows.ts";
 
 const TOOL_NAME = "say" as const;
 const STOPPED_CAPTION = "已停止";
+const HANDING_CAPTION = "正在交給代理";
+const HANDED_CAPTION = "已交給代理";
+const NOT_HANDED_CAPTION = "無法交給代理";
+const UNCONFIRMED_CAPTION = "無法確認已交給代理";
 
 export interface SayRequest {
   readonly text: string;
@@ -32,13 +42,28 @@ export interface SayRequest {
   readonly target?: string;
   readonly origin: Origin;
   readonly dryRun: boolean;
+  /** With a dry run, also print the whole context card of a hand-off. */
+  readonly printContext?: boolean;
 }
 
 type Instant = Extract<Decision, { readonly kind: "instant" }>;
+type Handoff = Extract<Decision, { readonly kind: "handoff" }>;
 
 export type SayReport =
   | { readonly ok: false; readonly error: string; readonly code: number }
-  | (Decision & { readonly ok: boolean; readonly dry_run: boolean; readonly outcome?: string; readonly exit_code?: number });
+  | (Decision & {
+      readonly ok: boolean;
+      readonly dry_run: boolean;
+      readonly outcome?: string;
+      readonly exit_code?: number;
+      readonly context_shape?: ContextShape;
+      readonly context?: Card;
+      readonly utterance_id?: string;
+      readonly session_id?: string;
+      readonly block_id?: string;
+      readonly block?: BlockUse;
+      readonly detail?: string;
+    });
 
 export interface SayResult {
   readonly code: number;
@@ -61,17 +86,24 @@ function failure(error: string, code: number): SayResult {
   return { code, report: { ok: false, error, code } };
 }
 
-async function stopped(): Promise<SayResult> {
+/** Shows a caption, and moves to `phase` when one is given. What `say`
+ * reports does not depend on the state file, so a failure to write it is
+ * only a diagnostic. */
+async function show(text: string, done: boolean, phase?: TandemState["phase"]): Promise<void> {
   try {
     await updateState((state) => ({
       ...state,
-      caption: { text: STOPPED_CAPTION, ts: new Date().toISOString(), done: true },
+      ...(phase === undefined ? {} : { phase }),
+      caption: { text, ts: new Date().toISOString(), done },
     }));
   } catch (e) {
-    // Being stopped is reported whatever became of the state file.
     if (!(e instanceof StateError)) throw e;
-    console.error(`say: the stopped caption was not shown: ${e.message}`);
+    console.error(`say: the caption was not shown: ${e.message}`);
   }
+}
+
+async function stopped(): Promise<SayResult> {
+  await show(STOPPED_CAPTION, true);
   return failure("stopped", EXIT.STOPPED);
 }
 
@@ -92,6 +124,63 @@ async function pin(stableId: string | undefined): Promise<Pinned | "stale" | nul
   if (window === undefined || ref === null) return "stale";
   const owned = ownerEntry(window, world, readOwned()) !== null;
   return { ref, window, ownership: owned ? "owned" : isHandedOver(window, loadHyprDecision()) ? "handed_over" : "none" };
+}
+
+/** The window a hand-off's card is about. A compositor that cannot be
+ * asked leaves the card without a window rather than stopping the hand-off. */
+async function pinForCard(stableId: string | undefined): Promise<PinnedWindow | "stale" | null> {
+  let pinned: Pinned | "stale" | null;
+  try {
+    pinned = await pin(stableId);
+  } catch (e) {
+    if (!(e instanceof HyprError)) throw e;
+    console.error(`say: the context card has no window: ${e.code}`);
+    return null;
+  }
+  if (pinned === null || pinned === "stale") return pinned;
+  return { window: pinned.window, handed: pinned.ownership === "handed_over" };
+}
+
+function deliveryCaption(result: HandoffResult): string {
+  if (result.report.outcome === "delivered") return HANDED_CAPTION;
+  return result.report.outcome === "unknown" ? UNCONFIRMED_CAPTION : NOT_HANDED_CAPTION;
+}
+
+/** The hand-off path: the card is taken for the pinned window at once and
+ * held until the message is built. A dry run shows only the card's shape
+ * (and the card itself with --print-context), never its title or pane text. */
+async function handOffUtterance(asked: SayRequest, decision: Handoff, config: TandemConfig, epoch: number): Promise<SayResult> {
+  const mechanics = loadMechanics();
+  const rex = realRex();
+  let card: Card;
+  if (config.context.file !== "") card = cardFromFile(config.context.file);
+  else {
+    const pinned = await pinForCard(asked.target);
+    if (pinned === "stale") return failure("stale_target", EXIT.STALE_TARGET);
+    card = await snapshot(pinned, { rex, config, mechanics });
+  }
+  const shown = {
+    ok: true,
+    dry_run: asked.dryRun,
+    ...decision,
+    context_shape: shapeOf(card),
+    ...(asked.printContext === true ? { context: card } : {}),
+  };
+  if (asked.dryRun) return { code: EXIT.OK, report: shown };
+  if (mechanics === null) {
+    await show(NOT_HANDED_CAPTION, true, "idle");
+    return failure("handoff_unmeasured", EXIT.UNSUPPORTED);
+  }
+  await show(HANDING_CAPTION, false, "busy");
+  let result: HandoffResult;
+  try {
+    result = await handOff(asked.text, card, epoch, { rex, config, mechanics });
+  } catch (e) {
+    await show(NOT_HANDED_CAPTION, true, "idle");
+    throw e;
+  }
+  await show(deliveryCaption(result), true, "idle");
+  return { code: result.code, report: { ...shown, ...result.report, ok: result.code === EXIT.OK } };
 }
 
 const FULLSCREEN_ACTION: Readonly<Record<string, string>> = { on: "set", off: "unset", toggle: "toggle" };
@@ -219,8 +308,8 @@ async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
     };
     const decision = await decideWithDecider(asked.text, ctx, deciderFrom(config.decider));
     if (decision.kind === "refused") return { code: EXIT.REFUSED, report: { ok: false, dry_run: asked.dryRun, ...decision } };
-    // Handing off to an agent is not part of this command yet: the decision is the answer.
-    if (decision.kind === "handoff" || asked.dryRun) return { code: EXIT.OK, report: { ok: true, dry_run: asked.dryRun, ...decision } };
+    if (decision.kind === "handoff") return await handOffUtterance(asked, decision, config, epoch);
+    if (asked.dryRun) return { code: EXIT.OK, report: { ok: true, dry_run: asked.dryRun, ...decision } };
     return await perform(decision, pinned, epoch);
   } finally {
     lock?.release();

@@ -201,8 +201,12 @@ describe("stop command", () => {
     expect(controlStops().map((entry) => entry.ctl_epoch)).toEqual([3]);
   });
 
-  // The shipped effects; the seat's is a no-op while no seat is up.
-  const shippedEffects = [{ name: "seat", ok: true, t_done_mono_ns: expect.any(String) }];
+  // The shipped effects; the hand-off's is a no-op while no hand-off block is
+  // recorded, and the seat's while no seat is up.
+  const shippedEffects = [
+    { name: "handoff", ok: true, t_done_mono_ns: expect.any(String) },
+    { name: "seat", ok: true, t_done_mono_ns: expect.any(String) },
+  ];
 
   test("tandem stop sets the latch and the gate demo follows the file", () => {
     const stopped = spawn([binPath, "stop", "--json"]);

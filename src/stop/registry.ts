@@ -7,9 +7,14 @@ import { monotonicNs } from "../core/timing.ts";
 // adding one file. Files starting with "_" are helpers and are never
 // imported as effects.
 
+/** What an effect may report: the id of the one thing it acted on. */
+export interface EffectReport {
+  readonly acted_on: string;
+}
+
 export interface StopEffect {
   readonly name: string;
-  run(): Promise<void> | void;
+  run(): Promise<EffectReport | undefined | void> | EffectReport | undefined | void;
 }
 
 /** What the journal keeps for one effect. `error` is the error's class name
@@ -19,6 +24,8 @@ export interface EffectResult {
   readonly name: string;
   readonly ok: boolean;
   readonly error?: string;
+  /** The id the effect reported acting on, such as a block id. */
+  readonly acted_on?: string;
   /** Decimal nanoseconds of the system monotonic clock when it finished. */
   readonly t_done_mono_ns: string;
 }
@@ -108,8 +115,10 @@ interface Settled {
 
 async function settle(effect: StopEffect): Promise<Settled> {
   try {
-    await effect.run();
-    return { result: { name: effect.name, ok: true, t_done_mono_ns: monotonicNs().toString() } };
+    const report: unknown = await effect.run();
+    const done = monotonicNs().toString();
+    const acted = isRecord(report) && typeof report["acted_on"] === "string" ? { acted_on: token(report["acted_on"]) } : {};
+    return { result: { name: effect.name, ok: true, ...acted, t_done_mono_ns: done } };
   } catch (e) { // no-excuse-ok: catch
     const done = monotonicNs().toString();
     return { result: { name: effect.name, ok: false, error: errorToken(e), t_done_mono_ns: done }, failure: { cause: e } };

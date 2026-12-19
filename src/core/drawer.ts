@@ -30,8 +30,9 @@ export class DrawerError extends Error {
   readonly code = "drawer_not_seeded";
   readonly exitCode = EXIT.UNSUPPORTED;
 
-  constructor(workspace: string) {
-    super(`the drawer workspace ${workspace} has no window and no drawer.seed is configured`);
+  /** `missing` names what the drawer lacks: by default a window on `workspace`. */
+  constructor(workspace: string, missing = `the drawer workspace ${workspace} has no window`) {
+    super(`${missing} and no drawer.seed is configured`);
     this.name = "DrawerError";
   }
 }
@@ -118,7 +119,7 @@ export async function awaitWindow(
   }
 }
 
-function expandHome(word: string): string {
+export function expandHome(word: string): string {
   return word === "~" || word.startsWith("~/") ? `${homedir()}${word.slice(1)}` : word;
 }
 
