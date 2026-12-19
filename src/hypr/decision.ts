@@ -31,6 +31,11 @@ export interface HyprDecision {
     readonly dynamic_suffix: string;
     readonly event: RegExp | null;
   };
+  readonly key_event: {
+    /** Whether a key Tandem sends fires the owner's key event, so the
+     * module's tracker must be told to ignore it. */
+    readonly fires_for_synthetic: boolean;
+  };
 }
 
 function invalid(key: string, expected: string): never {
@@ -72,10 +77,12 @@ export function parseHyprDecision(value: unknown): HyprDecision {
   const root = record(value, "hypr");
   const grammar = record(root["event_grammar"], "event_grammar");
   const tag = record(root["tag"], "tag");
+  const keyEvent = record(root["key_event"], "key_event");
   const channel = RESULT_CHANNELS.find((name) => name === root["result_channel"]);
   if (channel === undefined) invalid("result_channel", RESULT_CHANNELS.join(" | "));
   if (typeof root["expr_dispatch"] !== "boolean") invalid("expr_dispatch", "a boolean");
   if (typeof tag["dynamic_suffix"] !== "string") invalid("tag.dynamic_suffix", "a string");
+  if (typeof keyEvent["fires_for_synthetic"] !== "boolean") invalid("key_event.fires_for_synthetic", "a boolean");
   return {
     event_grammar: {
       open: eventRegex(grammar, "open"),
@@ -91,6 +98,7 @@ export function parseHyprDecision(value: unknown): HyprDecision {
       dynamic_suffix: tag["dynamic_suffix"],
       event: tag["event"] === null ? null : regex(tag["event"], "tag.event"),
     },
+    key_event: { fires_for_synthetic: keyEvent["fires_for_synthetic"] },
   };
 }
 
