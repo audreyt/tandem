@@ -1,6 +1,6 @@
 import type { Command } from "../cli.ts";
 import { EXIT } from "../core/exit.ts";
-import { appendJournal } from "../core/journal.ts";
+import { appendJournal, readJournal } from "../core/journal.ts";
 import type { JournalRecord } from "../core/journal.ts";
 import { readLatch } from "../core/latch.ts";
 
@@ -31,6 +31,14 @@ export function handedNote(record: unknown): HandedNote | null {
   if (kind !== HANDED_KIND || typeof target !== "object" || target === null) return null;
   const { stable_id, handed } = target as Record<string, unknown>;
   return typeof stable_id === "string" && typeof handed === "boolean" ? { stable_id, handed } : null;
+}
+
+/** Every moment the journal records the window being handed over. */
+export function handedAtMs(stableId: string): number[] {
+  return readJournal().flatMap((record) => {
+    const note = handedNote(record);
+    return note !== null && note.stable_id === stableId && note.handed ? [Date.parse(record.t_wall)] : [];
+  });
 }
 
 export function noteHanded(note: HandedNote): JournalRecord {

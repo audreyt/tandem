@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { HANDED_KIND } from "../src/commands/_note.ts";
 import { runLook } from "../src/commands/look.ts";
 import type { LookDeps } from "../src/commands/look.ts";
 import { sha256Hex, tailAuditLog, verifyAuditLog } from "../src/core/audit.ts";
 import type { AuditRecord } from "../src/core/audit.ts";
 import { EXIT } from "../src/core/exit.ts";
+import { appendJournal } from "../src/core/journal.ts";
 import { stop } from "../src/core/latch.ts";
 import { HANDED_TAG, ownedFile, recordOwned } from "../src/core/ownership.ts";
 import { mintRef, observeWorld } from "../src/core/target.ts";
@@ -116,7 +118,19 @@ interface Harness {
   readonly sleeps: number[];
 }
 
-function harness(options: { readonly shot?: GrimResult; readonly duringGrim?: () => void; readonly now?: Date; readonly duringSleep?: () => void } = {}): Harness {
+function handedAt(at: Date): void {
+  appendJournal({ kind: HANDED_KIND, ctl_epoch: 0, target: { stable_id: ID, handed: true } }, { wall: () => at });
+}
+
+interface HarnessOptions {
+  readonly shot?: GrimResult;
+  readonly duringGrim?: () => void;
+  readonly now?: Date;
+  readonly duringSleep?: () => void;
+  readonly startedAt?: Date;
+}
+
+function harness(options: HarnessOptions = {}): Harness {
   const grimCalls: (readonly string[])[] = [];
   const sleeps: number[] = [];
   return {
@@ -133,6 +147,7 @@ function harness(options: { readonly shot?: GrimResult; readonly duringGrim?: ()
         options.duringSleep?.();
       },
       now: () => options.now ?? LATER,
+      pidStartedAtMs: () => options.startedAt?.getTime() ?? null,
     },
   };
 }
@@ -384,6 +399,46 @@ describe("look: settling after open", () => {
   test("a handed-over window is not delayed", async () => {
     await desktop({ tags: handedTags() });
     const h = harness({ now: OPENED });
+    expect((await look([ID, "--json"], h.deps)).code).toBe(EXIT.OK);
+    expect(h.sleeps).toEqual([]);
+  });
+
+  test("a handed-over window whose process started less than settle_ms ago is captured only after the rest of it", async () => {
+    await desktop({ tags: handedTags() });
+    const h = harness({ startedAt: OPENED, now: new Date(OPENED.getTime() + 300) });
+    expect((await look([ID, "--json"], h.deps)).code).toBe(EXIT.OK);
+    expect(h.sleeps).toEqual([500]);
+    expect(h.grimCalls.length).toBe(1);
+  });
+
+  test("a stop during a handed-over window's settle exits 6 without grim", async () => {
+    await desktop({ tags: handedTags() });
+    const h = harness({ startedAt: OPENED, now: OPENED, duringSleep: () => stop() });
+    expectRefused(await look([ID, "--json"], h.deps), h, EXIT.STOPPED, "stopped");
+    expect(h.sleeps).toEqual([800]);
+    expect(h.grimCalls).toEqual([]);
+  });
+
+  test("a window handed over less than settle_ms ago by an old process waits for the rest of it", async () => {
+    await desktop({ tags: handedTags() });
+    handedAt(new Date(OPENED.getTime() - 60_000));
+    handedAt(new Date(OPENED.getTime() + 200));
+    const h = harness({ startedAt: new Date(OPENED.getTime() - 3_600_000), now: new Date(OPENED.getTime() + 500) });
+    expect((await look([ID, "--json"], h.deps)).code).toBe(EXIT.OK);
+    expect(h.sleeps).toEqual([500]);
+  });
+
+  test("a handed-over window started and handed over more than settle_ms ago is not delayed", async () => {
+    await desktop({ tags: handedTags() });
+    handedAt(new Date(OPENED.getTime() - 5_000));
+    const h = harness({ startedAt: new Date(OPENED.getTime() - 10_000), now: OPENED });
+    expect((await look([ID, "--json"], h.deps)).code).toBe(EXIT.OK);
+    expect(h.sleeps).toEqual([]);
+  });
+
+  test("a process start later than now is clock skew and is ignored", async () => {
+    await desktop({ tags: handedTags() });
+    const h = harness({ startedAt: new Date(OPENED.getTime() + 60_000), now: OPENED });
     expect((await look([ID, "--json"], h.deps)).code).toBe(EXIT.OK);
     expect(h.sleeps).toEqual([]);
   });

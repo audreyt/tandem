@@ -17,9 +17,10 @@ import { loadHyprDecision } from "../hypr/decision.ts";
 import { HyprError, queryJson } from "../hypr/ipc.ts";
 import { grimArgv, isOffScreen, loadCaptureRules, pngSize, seatHostClass, shownWorkspaces } from "../hypr/look.ts";
 import type { CaptureRules, GrimRunner, PngSize } from "../hypr/look.ts";
-import { listWindows } from "../hypr/windows.ts";
+import { listWindows, processStartedAtMs } from "../hypr/windows.ts";
 import type { HyprWindow } from "../hypr/windows.ts";
 import { realGrim } from "./_grim.ts";
+import { handedAtMs } from "./_note.ts";
 
 // The capture broker (plan todo 20, IS-6). Every attempt that names a window
 // leaves exactly one audit record, and no image exists on disk until the
@@ -36,9 +37,11 @@ export interface LookDeps {
   readonly grim: GrimRunner;
   readonly sleep: (ms: number) => Promise<void>;
   readonly now: () => Date;
+  /** Wall-clock start of a process in ms, or null when it is gone. */
+  readonly pidStartedAtMs: (pid: number) => number | null;
 }
 
-const realDeps: LookDeps = { grim: realGrim, sleep: (ms) => Bun.sleep(ms), now: () => new Date() };
+const realDeps: LookDeps = { grim: realGrim, sleep: (ms) => Bun.sleep(ms), now: () => new Date(), pidStartedAtMs: processStartedAtMs };
 
 interface Options {
   readonly id: string;
@@ -110,11 +113,30 @@ function isSeatHost(entry: OwnedEntry, window: HyprWindow): boolean {
   return entry.label === SEAT_OWNED_LABEL || (hostClass !== null && window.initial_class === hostClass);
 }
 
-// owned.json is rewritten only after the window it records has opened, so
-// once its last write is settle_ms old, every owned window is at least that
-// old. A handed-over window was opened by the owner before she handed it over.
-async function settle(rules: CaptureRules, deps: LookDeps): Promise<void> {
-  const wait = Math.ceil(statSync(ownedFile()).mtimeMs + rules.settle_ms_after_open - deps.now().getTime());
+// Moments after which the window may still be opening; grim crashes on a
+// window caught in its open animation. owned.json is rewritten only after the
+// window it records has opened, so once its last write is settle_ms old, every
+// owned window is at least that old. A handed-over window may be handed over
+// the moment it maps: its process start covers a new process, and the
+// hand-over the module journals covers a new window of an older process.
+function openedAtMs(ownership: Ownership, window: HyprWindow, deps: LookDeps): (number | null)[] {
+  switch (ownership) {
+    case "owned":
+      return [statSync(ownedFile()).mtimeMs];
+    case "handed_over":
+      return [deps.pidStartedAtMs(window.pid), ...handedAtMs(window.stable_id)];
+    case "none":
+      return [];
+  }
+}
+
+// A moment later than now is clock skew and is ignored, so the wait never
+// exceeds settle_ms.
+async function settle(rules: CaptureRules, opened: readonly (number | null)[], deps: LookDeps): Promise<void> {
+  const nowMs = deps.now().getTime();
+  const past = opened.filter((at): at is number => at !== null && Number.isFinite(at) && at <= nowMs);
+  if (past.length === 0) return;
+  const wait = Math.min(rules.settle_ms_after_open, Math.ceil(Math.max(...past) + rules.settle_ms_after_open - nowMs));
   if (wait > 0) await deps.sleep(wait);
 }
 
@@ -149,7 +171,7 @@ async function attempt(id: string, config: TandemConfig, deps: LookDeps): Promis
   if (hiddenUnsupported && isOffScreen(window, shownWorkspaces(await queryJson("monitors")))) {
     return refused({ exit: EXIT.UNSUPPORTED, rule: "hidden_capture_unsupported", message: "this window is not on screen and cannot be captured fresh", window });
   }
-  if (ownership === "owned") await settle(rules, deps);
+  await settle(rules, openedAtMs(ownership, window, deps), deps);
   const stoppedLater = gate(epoch, window);
   if (stoppedLater !== null) return stoppedLater;
   const shot = await deps.grim(grimArgv(id));

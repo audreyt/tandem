@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { startTicks } from "../core/state.ts";
 import { HyprError, queryJson } from "./ipc.ts";
 import type { IpcOptions } from "./ipc.ts";
@@ -82,6 +83,20 @@ export async function listWindows(options: IpcOptions = {}): Promise<HyprWindow[
 export function fingerprintOf(window: HyprWindow, readStartTicks: StartTicksReader = startTicks): Fingerprint | null {
   const ticks = readStartTicks(window.pid);
   return ticks === null ? null : { pid: window.pid, start_ticks: ticks, initial_class: window.initial_class };
+}
+
+// Linux fixes the clock tick it reports to user space (sysconf _SC_CLK_TCK) at 100.
+const USER_HZ = 100;
+
+/** Wall-clock start of a live process in ms, or null when it is gone. Its
+ * start ticks and /proc/uptime read the same boot clock, so their difference
+ * is its age. The mtime of /proc/<pid> is not: it records when that inode was
+ * first looked up. */
+export function processStartedAtMs(pid: number): number | null {
+  const ticks = startTicks(pid);
+  if (ticks === null) return null;
+  const uptimeMs = Number(readFileSync("/proc/uptime", "utf8").split(" ")[0]) * 1000;
+  return Date.now() - (uptimeMs - (Number(ticks) * 1000) / USER_HZ);
 }
 
 export function sameFingerprint(a: Fingerprint, b: Fingerprint): boolean {
