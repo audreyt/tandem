@@ -3,6 +3,7 @@ import { EXIT } from "../core/exit.ts";
 import type { ExitCode } from "../core/exit.ts";
 import { StoppedError, checkGate, readLatch } from "../core/latch.ts";
 import { BusyError, acquireLock } from "../core/lock.ts";
+import { enterPhase } from "../core/state.ts";
 import { seatOpen, seatWindowList } from "./apps.ts";
 import { SEAT_ACTION_USAGE, SeatUsageError, parseSeatAction } from "./args.ts";
 import type { SeatAction, SeatActionVerb } from "./args.ts";
@@ -100,13 +101,39 @@ async function perform(action: SeatAction, context: Context): Promise<object> {
   }
 }
 
+/** Whether a verb acts inside the seat. While one runs, the owner's pill
+ * shows Tandem as busy. */
+function drives(verb: SeatActionVerb): boolean {
+  switch (verb) {
+    case "open":
+    case "click":
+    case "move":
+    case "drag":
+    case "scroll":
+    case "type":
+    case "key":
+      return true;
+    case "windows":
+    case "look":
+      return false;
+  }
+}
+
 async function underLock(action: SeatAction, host: SeatHost, axIo: AxIo): Promise<object> {
   const lock = acquireLock(SEAT_LOCK, `seat ${action.verb}`);
   try {
     const session = await openSession(host);
     const { epoch } = readLatch();
     if (action.verb !== "windows") checkGate(epoch);
-    return await perform(action, { session, epoch, taskId: crypto.randomUUID(), axIo });
+    const context: Context = { session, epoch, taskId: crypto.randomUUID(), axIo };
+    if (!drives(action.verb)) return await perform(action, context);
+    // Busy only from idle: a phase another command set is not ours to overwrite.
+    await enterPhase("busy", ["idle"], "seat");
+    try {
+      return await perform(action, context);
+    } finally {
+      await enterPhase("idle", ["busy"], "seat");
+    }
   } finally {
     lock.release();
   }

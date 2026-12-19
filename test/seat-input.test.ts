@@ -10,6 +10,7 @@ import { readJournal } from "../src/core/journal.ts";
 import type { JournalRecord } from "../src/core/journal.ts";
 import { stop } from "../src/core/latch.ts";
 import { acquireLock } from "../src/core/lock.ts";
+import { readState, updateState } from "../src/core/state.ts";
 import { isSeatActionVerb } from "../src/seat/args.ts";
 import { runSeatAction } from "../src/seat/commands.ts";
 import { SEAT_LOCK } from "../src/seat/lifecycle.ts";
@@ -349,6 +350,22 @@ describe("seat input, capture and launch", () => {
         ["action.dispatching", "action.not_applied"],
       ]);
       expect(lastOutcome("seat.type")).toBe("stopped");
+      expect(readState().phase).toBe("idle");
+    });
+
+    test("the phase is busy while typing and idle after; a phase another command set is left alone", async () => {
+      const seen: string[] = [];
+      host.onCall((call) => {
+        if (call.argv[0] === "wtype") seen.push(readState().phase);
+      });
+      expect((await seat("type", "--con", "11", "abc")).code).toBe(EXIT.OK);
+      expect(seen).toEqual(["busy"]);
+      expect(readState().phase).toBe("idle");
+
+      await updateState((state) => ({ ...state, phase: "listening" }));
+      expect((await seat("type", "--con", "11", "abc")).code).toBe(EXIT.OK);
+      expect(seen).toEqual(["busy", "listening"]);
+      expect(readState().phase).toBe("listening");
     });
 
     test("under a set latch nothing is sent at all", async () => {

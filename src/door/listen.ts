@@ -8,7 +8,7 @@ import { BusyError, acquireLock } from "../core/lock.ts";
 import type { Lock } from "../core/lock.ts";
 import { ensureRuntimeDir, runtimeDir } from "../core/paths.ts";
 import type { Origin } from "../core/policy.ts";
-import { StateError, startTicks, updateState } from "../core/state.ts";
+import { StateError, enterPhase, startTicks, updateState } from "../core/state.ts";
 import type { TandemState } from "../core/state.ts";
 import { monotonicNs } from "../core/timing.ts";
 import type { MonotonicClock } from "../core/timing.ts";
@@ -190,13 +190,7 @@ function show(text: string, done: boolean, phase?: TandemState["phase"]): Promis
   }));
 }
 
-/** Moves to `phase`, but only from one of `from`: another command may have
- * moved on meanwhile, and its phase is not ours to overwrite. */
-function enterPhase(phase: TandemState["phase"], from: readonly TandemState["phase"][]): Promise<void> {
-  return setState((state) => (from.includes(state.phase) ? { ...state, phase } : state));
-}
-
-const toIdle = (): Promise<void> => enterPhase("idle", ["listening", "transcribing", "routing"]);
+const toIdle = (): Promise<void> => enterPhase("idle", ["listening", "transcribing", "routing"], "listen");
 
 /** Ends a claimed recording without using it: the recorder is stopped, the
  * WAV deleted and the claim removed. Waits at most `boundMs` for the
@@ -215,7 +209,7 @@ export async function cancelRecording(boundMs: number = STOP_BOUND_MS): Promise<
   const recording = claim();
   if (recording === null) return undefined;
   await discard(recording, boundMs);
-  await enterPhase("idle", ["listening"]);
+  await enterPhase("idle", ["listening"], "listen");
   return recording.id;
 }
 
@@ -281,12 +275,12 @@ export async function beginRecording(clock: MonotonicClock = monotonicNs): Promi
     const runtime = ensureRuntimeDir();
     const id = crypto.randomUUID();
     const wav = join(runtime, `utt-${id}.wav`);
-    await enterPhase("listening", ["idle", "listening", "transcribing", "routing"]);
+    await enterPhase("listening", ["idle", "listening", "transcribing", "routing"], "listen");
     let proc: Bun.Subprocess<"ignore", "ignore", "inherit">;
     try {
       proc = spawnRecorder(max, wav);
     } catch (e) {
-      await enterPhase("idle", ["listening"]);
+      await enterPhase("idle", ["listening"], "listen");
       throw e;
     }
     const recording: Recording = {
@@ -306,7 +300,7 @@ export async function beginRecording(clock: MonotonicClock = monotonicNs): Promi
       // failed). The recording is not used.
       if (claim(id) !== null) {
         rmSync(wav, { force: true });
-        await enterPhase("idle", ["listening"]);
+        await enterPhase("idle", ["listening"], "listen");
       }
       rmSync(claimFile(id), { force: true });
       return status;
@@ -478,7 +472,7 @@ export async function finishListening(asked: StopRequest, deps: ListenDeps = rea
   }
   const t_intent = ended?.t_intent ?? deps.clock();
 
-  await enterPhase("transcribing", ["idle", "listening", "routing"]);
+  await enterPhase("transcribing", ["idle", "listening", "routing"], "listen");
   const input = asked.wav ?? recording?.wav ?? "";
   let heard: Transcript;
   try {
@@ -506,8 +500,8 @@ export async function finishListening(asked: StopRequest, deps: ListenDeps = rea
     outcome: origin,
     timing: { t_intent: t_intent.toString() },
   });
-  const said = await deps.say({ text: heard.text, origin, dryRun: asked.dryRun, printContext: asked.printContext, release: released });
-  await enterPhase("idle", ["routing"]);
+  const said = await deps.say({ text: heard.text, origin, dryRun: asked.dryRun, printContext: asked.printContext, release: released, intentNs: t_intent });
+  await enterPhase("idle", ["routing"], "listen");
   return {
     code: said.code,
     report: {

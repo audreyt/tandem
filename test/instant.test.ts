@@ -16,6 +16,7 @@ import { CANDIDATE_LIMIT, INSTANT_DEFAULTS, decide, instantLists, rank } from ".
 import type { Decision, DoorContext, HandoffReason } from "../src/door/instant.ts";
 import { loadPhrases, matchPhrase } from "../src/door/phrases.ts";
 import { run as runSay } from "../src/commands/say.ts";
+import { actionRows } from "../src/commands/replay.ts";
 import type { Phrase } from "../src/door/phrases.ts";
 import { FakeHypr, fixtureClients } from "./support/fake-hypr.ts";
 import { putDecision } from "./tools/approval-demo.ts";
@@ -502,6 +503,17 @@ describe("say", () => {
     expect(fake.requests).toEqual([]);
   });
 
+  test("an applied command journals all three timing deltas", async () => {
+    expect((await tandem(["--text", "把音量調小一點"])).code).toBe(EXIT.OK);
+    const [row] = actionRows(readJournal());
+    expect(row).toMatchObject({
+      outcome: "applied",
+      heard_to_understood_ms: expect.any(Number),
+      understood_to_dispatched_ms: expect.any(Number),
+      dispatched_to_effect_ms: expect.any(Number),
+    });
+  });
+
   test("a dry run prints the decision and starts nothing; so does a hand-off", async () => {
     const lower = await tandem(["--text", "把音量調小一點", "--dry-run"]);
     expect(lower).toMatchObject({ code: EXIT.OK, report: { ok: true, dry_run: true, kind: "instant", argv: ["omarchy", "audio", "output", "volume", "lower"], confirm: false, via: "exact" } });
@@ -526,6 +538,8 @@ describe("say", () => {
     expect(await tandem(["--text", "鎖定"])).toMatchObject({ code: EXIT.FAILURE, report: { ok: false, outcome: "failed", exit_code: 3 } });
     expect(calls()).toEqual(["commands --json", "system lock"]);
     expect(journalKinds()).toEqual(["action.dispatching", "action.not_applied failed"]);
+    // A command that failed showed no effect, so it has no effect stamp.
+    expect(actionRows(readJournal())[0]?.dispatched_to_effect_ms).toBeNull();
   });
 
   test("a confirmed command that is not approved starts nothing", async () => {

@@ -371,6 +371,8 @@ describe("listen stop", () => {
     const heard = readJournal().filter((entry) => entry.kind === "listen.heard");
     expect(heard).toHaveLength(1);
     expect(heard[0]).toMatchObject({ outcome: "microphone", timing: { t_intent: String(1000n * MS) } });
+    // The decision is timed from the key release, not from when `say` starts.
+    expect(probe.said[0]?.intentNs).toBe(1000n * MS);
     expect(JSON.stringify(heard)).not.toContain("幫我看一下這個錯誤");
   });
 

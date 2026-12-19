@@ -279,4 +279,19 @@ export async function updateState(fn: (state: TandemState) => TandemState): Prom
   }
 }
 
+export type Phase = TandemState["phase"];
+
+/** Moves to `phase`, but only from one of `from`: another command may have
+ * moved on meanwhile, and its phase is not the caller's to overwrite. The
+ * phase only informs the owner's surfaces, so a state file that cannot be
+ * written is a diagnostic on stderr, never a failure of the caller. */
+export async function enterPhase(phase: Phase, from: readonly Phase[], who: string): Promise<void> {
+  try {
+    await updateState((state) => (from.includes(state.phase) ? { ...state, phase } : state));
+  } catch (e) {
+    if (!(e instanceof StateError)) throw e;
+    console.error(`${who}: the state file was not updated: ${e.message}`);
+  }
+}
+
 export const update = updateState;

@@ -12,6 +12,8 @@ import type { Origin, Ownership } from "../core/policy.ts";
 import { StateError, updateState } from "../core/state.ts";
 import type { TandemState } from "../core/state.ts";
 import { mintRef, observeWorld } from "../core/target.ts";
+import { createTiming } from "../core/timing.ts";
+import type { Timing } from "../core/timing.ts";
 import type { WindowRef } from "../core/target.ts";
 import { installedThemes, loadCatalog } from "./catalog.ts";
 import { cardFromFile, shapeOf, snapshot } from "./context.ts";
@@ -48,6 +50,9 @@ export interface SayRequest {
    * (`tandem listen`) took them before transcribing; `say` then pins and
    * reads nothing itself. */
   readonly release?: Release;
+  /** Monotonic nanoseconds of the moment the utterance ended, when the
+   * caller (`tandem listen`) took it at the key release; now when absent. */
+  readonly intentNs?: bigint;
 }
 
 type Instant = Extract<Decision, { readonly kind: "instant" }>;
@@ -273,7 +278,7 @@ function journalTarget(decision: Instant): Pick<JournalEvent, "target"> {
   return { target: decision.target === undefined ? { verb: decision.verb } : { verb: decision.verb, stable_id: decision.target } };
 }
 
-async function perform(decision: Instant, pinned: Pinned | null, epoch: number): Promise<SayResult> {
+async function perform(decision: Instant, pinned: Pinned | null, epoch: number, timing: Timing): Promise<SayResult> {
   const actionId = crypto.randomUUID();
   const payload = payloadOf(decision, pinned);
   const hashed = digest(payload).sha256;
@@ -286,17 +291,23 @@ async function perform(decision: Instant, pinned: Pinned | null, epoch: number):
   }
 
   const event = { ctl_epoch: epoch, action_id: actionId, tool: TOOL_NAME, payload_sha256: hashed, ...journalTarget(decision) };
-  appendJournal({ kind: DISPATCHING, ...event });
+  appendJournal({ kind: DISPATCHING, ...event, timing: timing.record() });
   let done: Done;
   try {
     checkGate(epoch);
+    timing.stamp("t_dispatch_call");
     done = decision.run === "command" ? await start(decision.argv) : await act(decision.verb, decision.argv[1], pinned?.ref);
   } catch (e) {
+    timing.stamp("t_dispatch_return");
     const unknown = e instanceof HyprError && e.code === "unknown_effect";
-    appendJournal({ kind: unknown ? "action.unknown" : "action.not_applied", ...event, outcome: e instanceof StoppedError ? "stopped" : "error" });
+    appendJournal({ kind: unknown ? "action.unknown" : "action.not_applied", ...event, outcome: e instanceof StoppedError ? "stopped" : "error", timing: timing.record() });
     throw e;
   }
-  appendJournal({ kind: done.outcome === "applied" ? "action.applied" : "action.not_applied", ...event, outcome: done.outcome });
+  const returned = timing.stamp("t_dispatch_return");
+  // The command's exit status, or the compositor's reply to the call that
+  // acted, is where the effect is observed.
+  if (done.outcome === "applied") timing.set("t_effect_observed", returned);
+  appendJournal({ kind: done.outcome === "applied" ? "action.applied" : "action.not_applied", ...event, outcome: done.outcome, timing: timing.record() });
   return {
     code: done.code,
     report: {
@@ -310,6 +321,9 @@ async function perform(decision: Instant, pinned: Pinned | null, epoch: number):
 }
 
 async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
+  const timing = createTiming();
+  if (asked.intentNs === undefined) timing.stamp("t_intent");
+  else timing.set("t_intent", asked.intentNs);
   const config = loadConfig();
   const phrases = loadPhrases();
   // The window is pinned before anything slow, and only for an utterance
@@ -338,10 +352,11 @@ async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
             },
     };
     const decision = await decideWithDecider(asked.text, ctx, deciderFrom(config.decider));
+    timing.stamp("t_understood");
     if (decision.kind === "refused") return { code: EXIT.REFUSED, report: { ok: false, dry_run: asked.dryRun, ...decision } };
     if (decision.kind === "handoff") return await handOffUtterance(asked, decision, config, epoch);
     if (asked.dryRun) return { code: EXIT.OK, report: { ok: true, dry_run: asked.dryRun, ...decision } };
-    return await perform(decision, pinned, epoch);
+    return await perform(decision, pinned, epoch, timing);
   } finally {
     lock?.release();
   }
