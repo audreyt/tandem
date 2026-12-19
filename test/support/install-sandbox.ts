@@ -6,7 +6,8 @@ import { realInstallEnv, type Compositor, type ExecResult, type InstallEnv } fro
 import { sha256 } from "../../src/install/files.ts";
 
 // An isolated desktop for test/install.test.ts: a temporary HOME with the
-// owner's files, XDG_* and PATH pointed at it and at the command doubles, a
+// owner's files, XDG_* (except the cache: a sibling of HOME) and PATH
+// pointed at it and at the command doubles, a
 // copy of the repository to install from, and a compositor that loads the
 // installed config with the real `lua`. Nothing outside the temporary
 // directory is read or written.
@@ -76,6 +77,7 @@ export class LuaCompositor implements Compositor {
 export interface Sandbox {
   readonly root: string;
   readonly home: string;
+  readonly cacheHome: string;
   readonly configHome: string;
   readonly state: string;
   readonly repo: string;
@@ -115,6 +117,7 @@ export function restoreEnv(): void {
 export function sandbox(shellAnswers = '[{"match":["omarchy-shell","tandem","ping"],"stdout":"pong\\n"}]'): Sandbox {
   const root = mkdtempSync(join(tmpdir(), "tandem-install-"));
   const home = join(root, "home");
+  const cacheHome = join(root, "cache");
   const configHome = join(home, ".config");
   const logs = { shell: join(root, "shell.log"), tunnel: join(root, "tunnel.log"), notify: join(root, "notify.log") };
   for (const name of Object.keys(process.env)) {
@@ -124,6 +127,14 @@ export function sandbox(shellAnswers = '[{"match":["omarchy-shell","tandem","pin
   setEnv("HOME", home);
   setEnv("XDG_CONFIG_HOME", configHome);
   setEnv("XDG_STATE_HOME", join(home, ".local", "state"));
+  // Child Bun processes derive their transpiler (`*.pile`) cache from
+  // XDG_CACHE_HOME, falling back to `$HOME/.bun/install/cache` when it is
+  // unset (plain non-login SSH). Pin it to a sibling of the fake HOME so
+  // those caches never pollute the watched tree, and drop any inherited
+  // override that would send them elsewhere. A test may still override
+  // either via setEnv afterwards; dispose() restores both.
+  setEnv("XDG_CACHE_HOME", cacheHome);
+  setEnv("BUN_RUNTIME_TRANSPILER_CACHE_PATH", undefined);
   setEnv("XDG_RUNTIME_DIR", join(root, "run"));
   setEnv("PATH", [join(FIXTURES, "bin"), SHIMS, dirname(process.execPath), "/usr/bin", "/bin"].join(":"));
   writeFileSync(join(root, "shell-script.json"), shellAnswers);
@@ -144,6 +155,7 @@ export function sandbox(shellAnswers = '[{"match":["omarchy-shell","tandem","pin
   return {
     root,
     home,
+    cacheHome,
     configHome,
     state: join(home, ".local", "state", "tandem"),
     repo,

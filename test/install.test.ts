@@ -323,3 +323,25 @@ describe("arguments and source", () => {
     for (const file of sources) expect(read(join(ROOT, file))).not.toMatch(/chezmoi|yadm|\bstow\b|homeshick|dotbot|rcup/i);
   });
 });
+
+describe("install sandbox", () => {
+  test("pins XDG_CACHE_HOME outside HOME even when the caller leaves it unset", async () => {
+    const ambient = process.env["XDG_CACHE_HOME"];
+    setEnv("XDG_CACHE_HOME", undefined);
+    setEnv("BUN_RUNTIME_TRANSPILER_CACHE_PATH", undefined);
+    const b = open();
+    expect(b.cacheHome).toBe(join(b.root, "cache"));
+    expect(process.env["XDG_CACHE_HOME"]).toBe(b.cacheHome);
+    const before = snapshot(b.home);
+    const version = await spawn(["bun", "run", join(ROOT, "src", "cli.ts"), "--version"]);
+    expect(version.code).toBe(0);
+    expect(version.stdout).toContain(VERSION);
+    expect(snapshot(b.home)).toEqual(before);
+    expect([...new Bun.Glob("**/*.pile").scanSync(b.cacheHome)].length).toBeGreaterThan(0);
+    const root = b.root;
+    dispose(b);
+    box = undefined;
+    expect(existsSync(root)).toBe(false);
+    expect(process.env["XDG_CACHE_HOME"]).toBe(ambient);
+  }, TIMEOUT);
+});
