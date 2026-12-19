@@ -504,6 +504,6 @@ describe("say and stop through the CLI", () => {
     expect((JSON.parse(ran.stdout) as { effects: unknown[] }).effects).toContainEqual(handoff);
     expect(rexCalls()).toEqual([`block ls -s ${SESSION} --json`, `send-key -b ${BLOCK2} ${MECHANICS.interrupt_key ?? ""}`]);
     const stops = readJournal().filter((entry) => entry.kind === "control.stop");
-    expect(stops.map((entry) => (JSON.parse(entry.outcome ?? "") as { effects: unknown[] }).effects)).toEqual([[handoff, expect.objectContaining({ name: "seat" })]]);
+    expect(stops.map((entry) => (JSON.parse(entry.outcome ?? "") as { effects: unknown[] }).effects)).toEqual([[handoff, expect.objectContaining({ name: "listen" }), expect.objectContaining({ name: "seat" })]]);
   });
 });

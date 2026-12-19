@@ -1,0 +1,9 @@
+#!/bin/sh
+# pw-record double that leaves a file where the recording goes, then answers
+# like test/shims/shim.ts: with the default script it waits for SIGINT or
+# SIGTERM, the way the recorder does. No microphone is opened.
+for last do :; done
+printf 'RIFF' > "$last"
+export TANDEM_SHIM_NAME=pw-record
+export TANDEM_SHIM_SCRIPT="${TANDEM_SHIM_SCRIPT:-${0%/*}/../recorder.json}"
+exec bun "${0%/*}/../../../shims/shim.ts" "$@"

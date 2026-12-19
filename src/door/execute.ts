@@ -44,6 +44,10 @@ export interface SayRequest {
   readonly dryRun: boolean;
   /** With a dry run, also print the whole context card of a hand-off. */
   readonly printContext?: boolean;
+  /** The window and card taken when the utterance ended, when the caller
+   * (`tandem listen`) took them before transcribing; `say` then pins and
+   * reads nothing itself. */
+  readonly release?: Release;
 }
 
 type Instant = Extract<Decision, { readonly kind: "instant" }>;
@@ -70,10 +74,17 @@ export interface SayResult {
   readonly report: SayReport;
 }
 
-interface Pinned {
+export interface Pinned {
   readonly ref: WindowRef;
   readonly window: HyprWindow;
   readonly ownership: Ownership;
+}
+
+/** What the owner was looking at when her utterance ended: the pinned
+ * window (null when none is active) and the context card taken for it. */
+export interface Release {
+  readonly pinned: Pinned | null;
+  readonly card: Card;
 }
 
 interface Done {
@@ -126,19 +137,37 @@ async function pin(stableId: string | undefined): Promise<Pinned | "stale" | nul
   return { ref, window, ownership: owned ? "owned" : isHandedOver(window, loadHyprDecision()) ? "handed_over" : "none" };
 }
 
-/** The window a hand-off's card is about. A compositor that cannot be
- * asked leaves the card without a window rather than stopping the hand-off. */
-async function pinForCard(stableId: string | undefined): Promise<PinnedWindow | "stale" | null> {
-  let pinned: Pinned | "stale" | null;
+/** The window the utterance is about, for a card. A compositor that cannot
+ * be asked leaves the card without a window rather than stopping the hand-off. */
+async function pinForCard(stableId: string | undefined): Promise<Pinned | "stale" | null> {
   try {
-    pinned = await pin(stableId);
+    return await pin(stableId);
   } catch (e) {
     if (!(e instanceof HyprError)) throw e;
     console.error(`say: the context card has no window: ${e.code}`);
     return null;
   }
-  if (pinned === null || pinned === "stale") return pinned;
-  return { window: pinned.window, handed: pinned.ownership === "handed_over" };
+}
+
+function cardWindow(pinned: Pinned | null): PinnedWindow | null {
+  return pinned === null ? null : { window: pinned.window, handed: pinned.ownership === "handed_over" };
+}
+
+/** The card for `pinned`, taken now: the fixture file when `context.file`
+ * is set, else one read of the desktop. */
+async function takeCard(pinned: Pinned | null, config: TandemConfig): Promise<Card> {
+  if (config.context.file !== "") return cardFromFile(config.context.file);
+  return snapshot(cardWindow(pinned), { rex: realRex(), config, mechanics: loadMechanics() });
+}
+
+/** Pins the window (`stableId`, or the active one) and takes its context
+ * card at once, for a caller that has something slow to do before `say`.
+ * `stale` when that window is already gone. */
+export async function release(stableId: string | undefined): Promise<Release | "stale"> {
+  const config = loadConfig();
+  const pinned = await pinForCard(stableId);
+  if (pinned === "stale") return "stale";
+  return { pinned, card: await takeCard(pinned, config) };
 }
 
 function deliveryCaption(result: HandoffResult): string {
@@ -153,11 +182,12 @@ async function handOffUtterance(asked: SayRequest, decision: Handoff, config: Ta
   const mechanics = loadMechanics();
   const rex = realRex();
   let card: Card;
-  if (config.context.file !== "") card = cardFromFile(config.context.file);
+  if (asked.release !== undefined) card = asked.release.card;
+  else if (config.context.file !== "") card = cardFromFile(config.context.file);
   else {
     const pinned = await pinForCard(asked.target);
     if (pinned === "stale") return failure("stale_target", EXIT.STALE_TARGET);
-    card = await snapshot(pinned, { rex, config, mechanics });
+    card = await snapshot(cardWindow(pinned), { rex, config, mechanics });
   }
   const shown = {
     ok: true,
@@ -285,7 +315,8 @@ async function answer(asked: SayRequest, epoch: number): Promise<SayResult> {
   // The window is pinned before anything slow, and only for an utterance
   // that is a verb on a window: no other utterance asks the compositor.
   const verb = matchPhrase(phrases, asked.text) === undefined ? windowVerbIn(asked.text) : undefined;
-  const pinned = verb?.on_window === true ? await pin(asked.target) : null;
+  const onWindow = verb?.on_window === true;
+  const pinned = !onWindow ? null : asked.release !== undefined ? asked.release.pinned : await pin(asked.target);
   if (pinned === "stale") return failure("stale_target", EXIT.STALE_TARGET);
 
   const lock = pinned !== null && !asked.dryRun ? acquireLock(`window:${pinned.ref.stable_id}`, TOOL_NAME) : null;

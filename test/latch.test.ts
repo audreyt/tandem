@@ -202,9 +202,11 @@ describe("stop command", () => {
   });
 
   // The shipped effects; the hand-off's is a no-op while no hand-off block is
-  // recorded, and the seat's while no seat is up.
+  // recorded, the listen one's while nothing is recording, and the seat's
+  // while no seat is up.
   const shippedEffects = [
     { name: "handoff", ok: true, t_done_mono_ns: expect.any(String) },
+    { name: "listen", ok: true, t_done_mono_ns: expect.any(String) },
     { name: "seat", ok: true, t_done_mono_ns: expect.any(String) },
   ];
 

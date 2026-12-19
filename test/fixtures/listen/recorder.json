@@ -1,0 +1,3 @@
+[
+  { "match": ["pw-record"], "stdout": "recording\n", "until_signal": true }
+]
