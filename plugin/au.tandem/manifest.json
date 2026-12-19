@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "au.tandem",
+  "name": "Tandem",
+  "version": "0.1.0",
+  "author": "au",
+  "license": "MIT",
+  "description": "Tandem status pill, captions and the approval card.",
+  "kinds": ["bar-widget", "service"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml",
+    "service": "Service.qml"
+  },
+  "barWidget": {
+    "displayName": "Tandem",
+    "description": "What Tandem is doing, its last actions, a pending approval and the chords.",
+    "category": "Status",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

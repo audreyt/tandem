@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "au.tandem-preview",
+  "name": "Tandem Preview",
+  "version": "0.1.0",
+  "author": "au",
+  "license": "MIT",
+  "description": "Development only: draws au.tandem's caption and approval cards in a bar widget so they can be rendered without capturing the desktop. Not meant to be enabled.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Tandem Preview",
+    "description": "Development only: au.tandem's overlay cards.",
+    "category": "Development",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
