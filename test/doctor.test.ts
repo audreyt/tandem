@@ -7,7 +7,7 @@ import { runWith } from "../src/commands/doctor.ts";
 import { contractsPath } from "../src/core/contracts.ts";
 import { loadConfig } from "../src/core/config.ts";
 import { runDoctor } from "../src/core/doctor.ts";
-import { realDoctorEnv } from "../src/core/doctor-env.ts";
+import { realDoctorEnv, resolveTandemBin } from "../src/core/doctor-env.ts";
 import { deciderCheck, endpointHost, modelsUrl } from "../src/core/doctor-state.ts";
 import type { Check, DoctorEnv, RunResult } from "../src/core/doctor-env.ts";
 import { NO_KEY_YET } from "../src/core/doctor-hypr.ts";
@@ -296,6 +296,55 @@ describe("checks", () => {
     const glob = new Bun.Glob("src/**/*.ts");
     for (const file of glob.scanSync({ cwd: repoRoot })) {
       expect(readFileSync(join(repoRoot, file), "utf8")).not.toMatch(/chezmoi|\bstow\b|yadm/);
+    }
+  });
+});
+
+describe("resolveTandemBin", () => {
+  function fallbackBin(): string {
+    return join(base, "fallback", "tandem");
+  }
+
+  function writeGenerated(state: string, text: string): void {
+    mkdirSync(state, { recursive: true });
+    writeFileSync(join(state, "generated.json"), text);
+  }
+
+  test("returns the fallback when generated.json is absent", () => {
+    expect(resolveTandemBin(join(base, "absent-state"), fallbackBin())).toBe(fallbackBin());
+  });
+
+  test("returns an absolute paths.tandem even when it is missing on disk", () => {
+    const state = join(base, "state");
+    const installed = join(base, "installed", "tandem");
+    writeGenerated(state, JSON.stringify({ paths: { tandem: installed } }));
+    expect(existsSync(installed)).toBe(false);
+    expect(resolveTandemBin(state, fallbackBin())).toBe(installed);
+  });
+
+  test("returns the fallback when generated.json is malformed or names no absolute launcher", () => {
+    const state = join(base, "state");
+    writeGenerated(state, "{not json");
+    expect(resolveTandemBin(state, fallbackBin())).toBe(fallbackBin());
+    writeGenerated(state, JSON.stringify({ paths: { tandem: "relative/tandem" } }));
+    expect(resolveTandemBin(state, fallbackBin())).toBe(fallbackBin());
+    writeGenerated(state, JSON.stringify({ paths: {} }));
+    expect(resolveTandemBin(state, fallbackBin())).toBe(fallbackBin());
+    writeGenerated(state, JSON.stringify({}));
+    expect(resolveTandemBin(state, fallbackBin())).toBe(fallbackBin());
+  });
+
+  test("realDoctorEnv picks up paths.tandem from TANDEM_STATE_DIR", () => {
+    const state = join(base, "real-state");
+    const installed = join(base, "installed", "tandem");
+    writeGenerated(state, JSON.stringify({ paths: { tandem: installed } }));
+    const previous = process.env["TANDEM_STATE_DIR"];
+    process.env["TANDEM_STATE_DIR"] = state;
+    try {
+      expect(realDoctorEnv().tandemBin).toBe(installed);
+    } finally {
+      if (previous === undefined) delete process.env["TANDEM_STATE_DIR"];
+      else process.env["TANDEM_STATE_DIR"] = previous;
     }
   });
 });
