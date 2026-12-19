@@ -128,8 +128,14 @@ export function writeCapture(bytes: Uint8Array, opts: WriteCaptureOptions): Writ
     pruned: 0,
   };
   if (opts.outPath !== undefined) {
-    mkdirSync(dirname(opts.outPath), { recursive: true, mode: 0o700 });
-    writeFile0600(opts.outPath, bytes);
+    // All or nothing: a copy that cannot be written leaves no stored one.
+    try {
+      mkdirSync(dirname(opts.outPath), { recursive: true, mode: 0o700 });
+      writeFile0600(opts.outPath, bytes);
+    } catch (e) {
+      rmSync(path, { force: true });
+      throw e;
+    }
     result.out_path = opts.outPath;
   }
   result.pruned = pruneCaptures(root, now, retentionDays);

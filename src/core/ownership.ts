@@ -27,6 +27,10 @@ export class OwnershipError extends Error {
 
 export const HANDED_TAG = "tandem-handed";
 
+/** The label of the seat's host window in owned.json. Its pixels are the
+ * seat's content, which only `tandem seat look` may capture. */
+export const SEAT_OWNED_LABEL = "seat";
+
 // The key under which a writer holds owned.json while it rewrites it.
 const LOCK_KEY = "owned.json";
 
