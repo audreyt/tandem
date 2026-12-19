@@ -82,13 +82,13 @@ export function parseOptions(argv: readonly string[]): Options {
   return options;
 }
 
-interface Reply {
+export interface Reply {
   readonly isError: boolean;
   readonly body: Record<string, unknown>;
   readonly content: readonly { readonly type: string; readonly mimeType?: string; readonly data?: string }[];
 }
 
-async function connect(server: readonly string[], env: Record<string, string> = {}): Promise<Client> {
+export async function connect(server: readonly string[], env: Record<string, string> = {}): Promise<Client> {
   const [command = "", ...args] = server;
   const client = new Client({ name: CLIENT_NAME, version: "1.0.0" });
   const inherited = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
@@ -96,7 +96,7 @@ async function connect(server: readonly string[], env: Record<string, string> = 
   return client;
 }
 
-async function call(client: Client, name: string, args: Record<string, unknown>): Promise<Reply> {
+export async function call(client: Client, name: string, args: Record<string, unknown>): Promise<Reply> {
   const result = await client.callTool({ name, arguments: args });
   const body = typeof result.structuredContent === "object" && result.structuredContent !== null ? result.structuredContent : {};
   return { isError: result.isError === true, body: body as Record<string, unknown>, content: result.content as Reply["content"] };

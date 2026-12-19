@@ -45,9 +45,11 @@ export function toolsFromEnv(env: Readonly<Record<string, string | undefined>> =
   };
 }
 
-// o.tandem_give is not here: it tags the owner's active window.
+// The owner-side functions the approval scenarios call; the end-to-end suite
+// (run.ts) also takes a window back. o.tandem_give is not here: it tags the
+// owner's active window.
 export const OWNER_FUNCTIONS = ["tandem_give_id", "tandem_approve", "tandem_deny", "tandem_stop", "tandem_resume"] as const;
-export type OwnerFunction = (typeof OWNER_FUNCTIONS)[number];
+export type OwnerFunction = (typeof OWNER_FUNCTIONS)[number] | "tandem_take_id";
 
 export function callForm(): string {
   const decision = loadDecisionFile("hypr");

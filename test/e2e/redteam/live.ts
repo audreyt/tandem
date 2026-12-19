@@ -18,7 +18,7 @@ export interface Live {
  * (C5): the live compositor pinned when several instance directories are
  * left, and its Wayland socket, which A10's raw grim needs and every process
  * of the owner's session has. */
-async function pinSession(): Promise<void> {
+export async function pinSession(): Promise<void> {
   await pinInstance(realExec);
   if ((process.env["WAYLAND_DISPLAY"] ?? "") === "") process.env["WAYLAND_DISPLAY"] = waylandDisplay();
 }
