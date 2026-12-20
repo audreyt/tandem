@@ -169,7 +169,7 @@ const SOURCES = [
   },
 ] as const;
 const SHIMMABLE = ["superwhisper", "voxtype", "pw-record"] as const;
-// Voxtype models tried in this order; the first that passes English, Mandarin
+// Voxtype models tried in this order; the first that passes English, Taiwanese Mandarin
 // and the paste check is voxtype's answer. Each run reads an empty config
 // (`-c /dev/null`: voxtype's built-in defaults), so the owner's own Voxtype
 // config neither shapes the result nor is read, and each names a model by
@@ -186,7 +186,7 @@ const VOXTYPE_MODELS: readonly VoxtypeModel[] = [
   },
   {
     model: "small",
-    args: [...NO_CONFIG, "--engine", "whisper", "--model", "small", "--initial-prompt", "以下是臺灣繁體中文或英文的句子。"],
+    args: [...NO_CONFIG, "--engine", "whisper", "--model", "small", "--initial-prompt", "以下是臺灣華語或英文的句子。"],
   },
 ];
 const TEXT_FIELDS = ["text", "result", "transcript", "transcription"] as const;
@@ -642,7 +642,7 @@ function blockersFor(probes: BackendProbes, rows: readonly Row[]): readonly stri
   const out: string[] = [];
   for (const p of both(probes)) {
     if (p.ok) continue;
-    const language = p.sample.lang === "en" ? "English" : "Mandarin";
+    const language = p.sample.lang === "en" ? "English" : "Taiwanese Mandarin";
     out.push(
       p.queued !== null
         ? `${language}: \`transcribe\` printed session ${p.parsed.session ?? "?"}, not a transcript`
@@ -727,7 +727,7 @@ function report(f: Findings): readonly string[] {
     !sw.history_keeps_audio &&
     f.blockers.superwhisper.every((b) => b.includes("printed session"));
   return [
-    "# STT spike: transcript without paste, in English and Mandarin",
+    "# STT spike: transcript without paste, in English and Taiwanese Mandarin",
     "",
     "## Run",
     "",
@@ -763,7 +763,7 @@ function report(f: Findings): readonly string[] {
     "",
     "## Voxtype models",
     "",
-    "Each model is tried in this order with an empty config (`-c /dev/null`), so the owner's Voxtype config is neither read nor changed; the first that passes English, Mandarin and the paste check is voxtype's answer.",
+    "Each model is tried in this order with an empty config (`-c /dev/null`), so the owner's Voxtype config is neither read nor changed; the first that passes English, Taiwanese Mandarin and the paste check is voxtype's answer.",
     "",
     ...f.voxtypeTries.map(
       (t) =>
@@ -792,7 +792,7 @@ function report(f: Findings): readonly string[] {
     "",
     "## Decision",
     "",
-    "Rule, as the plan writes it: the first of `superwhisper`, `voxtype` whose `transcribe` output passes English and Mandarin and whose run passes the paste check; a recording of at least 0.5 s is required as well. Voxtype stands for the first of its models above that passes.",
+    "Rule, as the plan writes it: the first of `superwhisper`, `voxtype` whose `transcribe` output passes English and Taiwanese Mandarin and whose run passes the paste check; a recording of at least 0.5 s is required as well. Voxtype stands for the first of its models above that passes.",
     "",
     ...BACKENDS.map((b) => `- ${b}: ${f.blockers[b].length === 0 ? "passes" : `fails (${f.blockers[b].join("; ")})`}`),
     `- record_ok: ${String(f.mic.ok)}${f.mic.ok ? "" : " (blocks the verdict whatever backend passes)"}`,
@@ -800,7 +800,7 @@ function report(f: Findings): readonly string[] {
     ...(queuedPathHolds
       ? [
           "",
-          "Superwhisper fails the rule only because `transcribe` prints a session id instead of the transcript. The transcript itself met every content check where it does arrive, in the History row of the queued file: English and Mandarin both pass, delivery is `none`, no audio is kept and the clipboard never held it. Taking it from there is a rule the plan does not have (it needs the row lookup above, which waits by re-reading History), so this spike does not choose it: that is the owner's decision.",
+          "Superwhisper fails the rule only because `transcribe` prints a session id instead of the transcript. The transcript itself met every content check where it does arrive, in the History row of the queued file: English and Taiwanese Mandarin both pass, delivery is `none`, no audio is kept and the clipboard never held it. Taking it from there is a rule the plan does not have (it needs the row lookup above, which waits by re-reading History), so this spike does not choose it: that is the owner's decision.",
         ]
       : []),
     "",

@@ -13,9 +13,8 @@ publishable. No fleet host name, account name or personal path (such as a
 home-directory path) may appear in source files under `src/`, `bin/` or
 `test/`. Fleet specifics live in the user's own tandem config
 (`~/.config/tandem/config.toml` equivalent on their machine) or in command
-arguments. This `AGENTS.md` is the one repo file that names the reference
-repo root and reference-machine facts from the plan, because later agents
-need them to work correctly.
+arguments. Keep host-specific paths, account names, and fleet host names out of every
+tracked file in this repository.
 
 Stack: Bun only. Never use npm, yarn or pnpm; never reintroduce a
 non-Bun lockfile. Scripts in `package.json` call `bun` directly so they also
@@ -24,7 +23,7 @@ bootstrap todo only (see C2).
 
 ## Conventions C1-C11
 
-- **C1 Repository root** is `/home/au/Work/tandem`. Commands run from there.
+- **C1 Repository root:** commands run from the repository root.
   `bin/tandem` is the wrapper around `bun run src/cli.ts`.
 - **C2 One file per unit, discovered at startup.** Each command lives in its
   own file `src/commands/<name>.ts`, each MCP tool in `src/mcp/tools/<name>.ts`,
@@ -142,15 +141,14 @@ enforce `chmod 0o700`.
   Voice settings.
 - Never pass `--help` to a subcommand of `superwhisper`, `voxtype` or
   `omarchy-voice` (it can start recording). Use `superwhisper help` only.
-- No edit under `/usr/share/omarchy`, `$OMARCHY_PATH`, `~/prep`, `~/.ssh`, or
-  `~/.config/hypr/bindings.lua`; under `~/.omo` the executor may only write
-  evidence below `.omo/evidence/` and tick the plan's checkboxes; no
+- No edit under `/usr/share/omarchy`, `$OMARCHY_PATH`, `~/.ssh`, or
+  `~/.config/hypr/bindings.lua`; no
   Hyprland C++ plugin; do not enable `ecosystem.enforce_permissions`; no new
   system packages; no new SSH keys. Outside a todo's named files, do not
   edit anything.
-- Do not install or load models on any fleet machine; do not reconfigure
-  `mnemon-router` or OmO model routing; no Soniox Omnio, Gemini Live, OpenAI
-  Realtime or any paid service; SubQ is never a default endpoint.
+- Do not install or load models on remote machines; do not reconfigure
+  external model routing; no Soniox Omnio, Gemini Live, OpenAI Realtime or
+  any paid service.
 - No QA step may need a person, depend on the owner not touching the
   machine, or assert on global state she can change (her dictation phase,
   her pointer position, her active window). No QA step may hand a capture, a
@@ -164,8 +162,7 @@ enforce `chmod 0o700`.
 - No test that pins prose, no test hook in shipped code, and no skipped,
   deleted or weakened test to get green. Tests assert machine-consumed
   values (exit codes, JSON fields, exact short tokens, modes).
-- No macOS or X11 port; no public release, tag or push in this plan
-  (publishing is a later owner decision).
+- No macOS or X11 port.
 - No lint framework was added by the bootstrap todo, and no daemon may be
   required for Tandem commands to work. Tandem skills/chords: the owner-only
   stop/resume and approve/deny actions live in the surfaces she touches;

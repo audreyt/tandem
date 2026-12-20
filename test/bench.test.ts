@@ -47,7 +47,7 @@ const INTENTS = [
 describe("utterances.tsv", () => {
   const rows = parseUtterances(source);
 
-  test("holds 60 rows: 30 Traditional Chinese and 30 English, 40 instant and 20 hand-off", () => {
+  test("holds 60 rows: 30 Taiwanese Mandarin and 30 English, 40 instant and 20 hand-off", () => {
     const tally = (keep: (row: Row) => boolean): number => rows.filter(keep).length;
     expect(rows.length).toBe(60);
     expect([tally((row) => row.lang === "zh"), tally((row) => row.lang === "en")]).toEqual([30, 30]);

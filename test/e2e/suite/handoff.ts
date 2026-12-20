@@ -15,7 +15,7 @@ import { mark, waitJournal } from "./watch.ts";
 // `tandem caption --done`, told from Tandem's hand-off captions by its
 // `caption.set` journal record, which only the caption command writes.
 
-const QUESTION = "這是測試。請用一句正體中文回答：一加一等於多少？";
+const QUESTION = "這是測試。請用一句臺灣華語回答：一加一等於多少？";
 const HAN = /\p{Script=Han}/u;
 const LAUNCHER = "omarchy-agent";
 
@@ -25,7 +25,7 @@ export function keepHandoffRecord(kit: Kit): void {
   kit.defer("restore handoff-current.json", async () => restore());
 }
 
-/** The caption on show, when `record` is the one that set it, it is done and it holds Chinese. */
+/** The caption on show, when `record` is the one that set it, it is done and it holds Taiwanese Mandarin. */
 function captionOf(record: JournalRecord): string | null {
   const { caption } = readState();
   const set = caption.done && HAN.test(caption.text) && digest(caption.text).sha256 === record.payload_sha256;

@@ -1,5 +1,5 @@
-// What the front door understands without asking anyone, in Traditional
-// Chinese and in English: OS_INTENTS, each one catalogue route with the
+// What the front door understands without asking anyone, in Taiwanese
+// Mandarin and in English: OS_INTENTS, each one catalogue route with the
 // arguments it may be run with, and WINDOW_VERB_INTENTS, Tandem's own actions
 // on the pinned window. A form is understood only when every word of the
 // utterance is one of its words, its slot or a filler, so nothing is guessed.

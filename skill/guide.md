@@ -71,7 +71,7 @@ Over MCP the same outcomes arrive as named errors (`not_owned`, `denied`, `stale
 
 ## Captions
 
-Captions show the owner what you're doing without making her read your session. Write them in Traditional Chinese (zh-TW), as plain text of at most 200 characters.
+Captions show the owner what you're doing without making her read your session. Write them in Taiwanese Mandarin (zh-TW), as plain text of at most 200 characters.
 
 - At the start of a task: `tandem caption "開始：把三個終端機視窗排到第二工作區"`
 - When you're blocked: `tandem caption "卡住了：需要你把設定視窗交給我"`

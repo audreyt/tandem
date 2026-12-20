@@ -4,7 +4,7 @@
   "name": "Tandem",
   "version": "0.1.0",
   "author": "au",
-  "license": "MIT",
+  "license": "CC0-1.0",
   "description": "Tandem status pill, captions and the approval card.",
   "kinds": ["bar-widget", "service"],
   "entryPoints": {

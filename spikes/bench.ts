@@ -62,7 +62,7 @@ export function parseUtterances(source: string): Row[] {
     ["rows", rows.length, ROW_COUNTS.rows],
     ["instant", count((row) => row.expected.kind === "instant"), ROW_COUNTS.instant],
     ["handoff", count((row) => row.expected.kind === "handoff"), ROW_COUNTS.handoff],
-    ["Traditional Chinese", count((row) => row.lang === "zh"), ROW_COUNTS.zh],
+    ["Taiwanese Mandarin", count((row) => row.lang === "zh"), ROW_COUNTS.zh],
     ["English", count((row) => row.lang === "en"), ROW_COUNTS.en],
   ];
   for (const [what, got, want] of counts) {
@@ -332,7 +332,7 @@ export function renderDoc(off: Score, on: OnResult, decision: DeciderDecision, m
     "",
     `Measured ${measured.date} on Hyprland ${measured.hyprland ?? "unknown"}, Omarchy ${measured.omarchy ?? "unknown"}, sway ${measured.sway ?? "unknown"}`,
     `and Rex ${measured.rex ?? "unknown"} by \`bun run spikes/bench.ts\`: the ${ROW_COUNTS.rows} rows of`,
-    "`test/fixtures/utterances.tsv` (30 Traditional Chinese, 30 English; 40 instant, 20 hand-off), each one",
+    "`test/fixtures/utterances.tsv` (30 Taiwanese Mandarin, 30 English; 40 instant, 20 hand-off), each one",
     "`tandem say --dry-run --json` process. An instant decision is right only with the expected route; a hand-off",
     "where one was expected is no error. Times are wall time per decision, process start included.",
     "",

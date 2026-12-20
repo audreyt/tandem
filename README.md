@@ -1,6 +1,6 @@
 # Tandem
 
-[正體中文版](README.zh-TW.md)
+[臺灣華語版](README.zh-TW.md)
 
 Tandem is a supervised workspace layer for coding agents that work next to
 you on an Omarchy/Hyprland desktop. It's one TypeScript-on-Bun program,
@@ -10,7 +10,7 @@ ones it opened or you handed over, and only under your approval and stop
 chords. GUI work that needs a pointer happens on a second seat of its own,
 so your cursor and keyboard stay yours.
 
-Personal software, built to be publishable. MIT licensed; see [LICENSE](LICENSE).
+Personal software, built to be publishable. Dedicated to the public domain under CC0 1.0; see [LICENSE](LICENSE).
 
 ## The four surfaces
 
@@ -331,7 +331,7 @@ Wayland backend, output `WL-1` at 1280x800, `owner_input: "separate"`,
 **Speech** ([`stt.json`](config/defaults/stt.json), verdict PASS). The
 backend is `voxtype` 1.3.2 with the local model `Qwen3-ASR-0.6B-Q8_0.gguf`
 (GGUF engine, run with `-c /dev/null` so your Voxtype config is neither
-read nor changed). It passed the English and the Mandarin sample; the
+read nor changed). It passed the English and the Taiwanese Mandarin sample; the
 slower of the two took 1964 ms. Nothing was pasted (`pasted: false`).
 Superwhisper wasn't on `PATH` during the spike, so it wasn't chosen, and
 its History check recorded no row (`history_row: false`).

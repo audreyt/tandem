@@ -1,4 +1,4 @@
-# STT spike: transcript without paste, in English and Mandarin
+# STT spike: transcript without paste, in English and Taiwanese Mandarin
 
 ## Run
 
@@ -49,9 +49,9 @@ The paste check compares the clipboard sha256 with the sha256 of every transcrip
 
 ## Voxtype models
 
-Each model is tried in this order with an empty config (`-c /dev/null`), so the owner's Voxtype config is neither read nor changed; the first that passes English, Mandarin and the paste check is voxtype's answer.
+Each model is tried in this order with an empty config (`-c /dev/null`), so the owner's Voxtype config is neither read nor changed; the first that passes English, Taiwanese Mandarin and the paste check is voxtype's answer.
 
-- `SenseVoiceSmall-Q8_0.gguf` (`voxtype -c /dev/null --engine gguf --gguf-model SenseVoiceSmall-Q8_0.gguf --gguf-architecture sensevoice transcribe FILE`): fails (Mandarin transcript failed).
+- `SenseVoiceSmall-Q8_0.gguf` (`voxtype -c /dev/null --engine gguf --gguf-model SenseVoiceSmall-Q8_0.gguf --gguf-architecture sensevoice transcribe FILE`): fails (Taiwanese Mandarin transcript failed).
 - `Qwen3-ASR-0.6B-Q8_0.gguf` (`voxtype -c /dev/null --engine gguf --gguf-model Qwen3-ASR-0.6B-Q8_0.gguf --gguf-architecture qwen3_asr transcribe FILE`): passes - chosen.
 - `small` (`voxtype -c /dev/null --engine whisper --model small --initial-prompt 以下是臺灣繁體中文或英文的句子。 transcribe FILE`): passes.
 
@@ -69,9 +69,9 @@ Each model is tried in this order with an empty config (`-c /dev/null`), so the 
 
 ## Decision
 
-Rule, as the plan writes it: the first of `superwhisper`, `voxtype` whose `transcribe` output passes English and Mandarin and whose run passes the paste check; a recording of at least 0.5 s is required as well. Voxtype stands for the first of its models above that passes.
+Rule, as the plan writes it: the first of `superwhisper`, `voxtype` whose `transcribe` output passes English and Taiwanese Mandarin and whose run passes the paste check; a recording of at least 0.5 s is required as well. Voxtype stands for the first of its models above that passes.
 
-- superwhisper: fails (English transcript failed; Mandarin transcript failed)
+- superwhisper: fails (English transcript failed; Taiwanese Mandarin transcript failed)
 - voxtype: passes
 - record_ok: true
 - backend: voxtype; args: `-c /dev/null --engine gguf --gguf-model Qwen3-ASR-0.6B-Q8_0.gguf --gguf-architecture qwen3_asr`; `ms` in the decision file is the slower of a backend's two `transcribe` calls, `history_ms` the slower wait for a queued file's row.

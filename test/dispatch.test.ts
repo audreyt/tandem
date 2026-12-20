@@ -77,7 +77,7 @@ describe("escapeLuaString", () => {
     "nul\x001 before a digit",
     "tab\tbell\x07 escape\x1b del\x7f",
     "literal \\n is not a newline",
-    "正體中文視窗標題",
+    "臺灣華語視窗標題",
     "混合 mixed 🪟 title — ok",
     '" .. os.exit(3) .. "',
     "]] .. os.exit(3) .. [[",
@@ -203,7 +203,7 @@ describe("target assertion", () => {
     const hostile: WindowRef = {
       instance: "i",
       stable_id: '1" or true or "',
-      fingerprint: { pid: 4242, start_ticks: "9", initial_class: 'x"\n then return end --正體' },
+      fingerprint: { pid: 4242, start_ticks: "9", initial_class: 'x"\n then return end --臺灣華語' },
     };
     expect(targetAssertLua(hostile)).toMatch(/^[\x20-\x7e]+$/);
     expect(() => targetAssertLua({ ...hostile, fingerprint: { ...hostile.fingerprint, pid: 1.5 } })).toThrow(

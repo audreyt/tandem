@@ -4,7 +4,7 @@
   "name": "Tandem Preview",
   "version": "0.1.0",
   "author": "au",
-  "license": "MIT",
+  "license": "CC0-1.0",
   "description": "Development only: draws au.tandem's caption and approval cards in a bar widget so they can be rendered without capturing the desktop. Not meant to be enabled.",
   "kinds": ["bar-widget"],
   "entryPoints": {

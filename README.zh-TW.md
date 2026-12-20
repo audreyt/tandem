@@ -9,7 +9,7 @@ Tandem 是一層有人看管的工作區，讓程式代理（coding agent）在 
 組合鍵管轄。需要滑鼠的圖形介面工作，則放在代理自己的第二座位上做，你的游標和鍵盤
 始終歸你。
 
-這是個人用的軟體，但照可以公開發布的標準來寫。採 MIT 授權，見 [LICENSE](LICENSE)。
+這是個人用的軟體，但照可以公開發布的標準來寫。採 CC0 1.0 公眾領域貢獻宣告，見 [LICENSE](LICENSE)。
 
 ## 四個介面
 
@@ -302,7 +302,7 @@ Chromium 要設 `ACCESSIBILITY_ENABLED=1` 才會加入無障礙匯流排。
 
 **語音**（[`stt.json`](config/defaults/stt.json)，判定 PASS）。後端是 `voxtype` 1.3.2，
 搭配本機模型 `Qwen3-ASR-0.6B-Q8_0.gguf`（GGUF 引擎，以 `-c /dev/null` 執行，所以
-不讀也不改你的 Voxtype 設定）。英文和華語樣本都通過，較慢的那次花了 1964 毫秒。
+不讀也不改你的 Voxtype 設定）。英文和臺灣華語樣本都通過，較慢的那次花了 1964 毫秒。
 沒有貼上任何東西（`pasted: false`）。實測時 Superwhisper 不在 `PATH` 上，所以沒有
 被選中，它的 History 檢查也沒有記到任何一筆（`history_row: false`）。
 
